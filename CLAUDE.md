@@ -15,6 +15,10 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
 - Yerel sunucu gerekir (file:// ile açınca önizleme statik kalıyor):
   `python -m http.server 8766 --bind 127.0.0.1 --directory <proje klasörü>`
 - Claude önizlemesi: `C:\.claude\launch.json` içindeki `kedi-oyunu` yapılandırması (port 8766).
+- Test alanı (kullanıcı kararı, 2026-12-25): hiçbir değişiklik doğrudan canlıya çıkmaz. Oyunun tam kopyası `test/` içinde, adresi https://burkay.github.io/sele/test/. Değişikliği `test/` içindeki dosyalarda yap (kökteki oyun dosyalarına dokunma), `test/index.html` içindeki `?v=N` sayılarını artır, `main`'e birleştir; kullanıcı orada dener.
+  - Kullanıcı "canlıya al" deyince `python3 tools/test.py yayinla` `test/` içindekini köke kopyalar (`js/offline.js` de yenilenir). `hazirla` tersini yapar: test alanını canlıyla eşitler, bekleyen değişiklikleri siler.
+  - Test sayfasında "TEST vN" etiketi var ve kayıt anahtarları `test.` ile başlar; canlıdaki ilerlemeye karışmaz.
+  - `tools/` ışık araçları `tex/` köküne yazar: sonucu `test/tex/` içine taşı, köktekini geri al.
 - Canlı sürüm: GitHub Pages, `main` dalının kökünden yayınlanır (`.nojekyll` var). `git push` sonrası ~1 dk içinde güncellenir.
 - Dosya değiştirince `index.html` içindeki tüm `?v=N` sürüm numaralarını bir artır; yoksa telefon/tarayıcı eski dosyayı önbellekten açar. `tex/` ve `audio/` dosyaları da aynı numarayla istenir (`KG.url`, `js/baked.js`).
 - Telefonda test canlı sürümle yapılır; `localhost` yalnızca bu bilgisayarda açılır.
