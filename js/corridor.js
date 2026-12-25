@@ -1,4 +1,5 @@
-// Bina koridorunun sonradan eklenen parçaları: elektrik odası, yangın alarmı, yangın merdiveni kapısı, tavan şeridi.
+// Bina koridorunun sonradan eklenen parçaları: elektrik odası, yangın alarmı, yangın merdiveni kapısı, tavan şeridi,
+// asansör alanındaki üç kapalı asansör (dördüncüsü, açılan, js/story.js içinde).
 // Işığı Blender'da hesaplanmadı: renkler kendinden ışıklı (asansördeki gibi), duvarın aydınlığına göre seçildi.
 // Yerini aldıkları hazır parçalar js/baked.js `DROP` listesinde silinir. Kapıdan çıkınca sol duvar +x (x = 3.6).
 (function () {
@@ -47,16 +48,29 @@
     cyl(0.032, 0.62, D - 0.085, 1.0, -5.99, 'z', steel);
     for (const z of [-6.28, -5.7]) { box(D - 0.03, 0.95, z - 0.022, D, 1.14, z + 0.022, dark); const b = box(D - 0.105, 0.985, z - 0.018, D - 0.01, 1.02, z + 0.018, dark); b.rotation.z = -0.35; }
 
-    box(X - 0.016, 1.0, KG.LIFTZ + 0.66, X, 1.16, KG.LIFTZ + 0.74, steel); cyl(0.03, 0.006, X - 0.018, 1.08, KG.LIFTZ + 0.7, 'x', lampY); // asansör düğmesi
+    // Asansör alanı: solda üç kapalı asansör, kat göstergeleri, çağırma düğmeleri
+    const C = KG.CORR, W = C.L1, lift = mat('LiftDoor', 64, 256, (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, 0, h), R = KG.rng(7); g.addColorStop(0, '#85878a'); g.addColorStop(1, '#66686b'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 800; i++) { c.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},.035)`; c.fillRect(R() * w, R() * h, 1, 1 + R() * 14); }
+    }), jamb = flat('LiftJamb', '#a39f97', '#837e75');
+    C.lifts.forEach((x, i) => {
+      const a = x - 0.5, b = x + 0.5;
+      box(a, 0.004, W + 0.012, x - 0.002, 2.09, W + 0.03, lift); box(x + 0.002, 0.004, W + 0.012, b, 2.09, W + 0.03, lift); box(x - 0.006, 0, W + 0.031, x + 0.006, 2.1, W + 0.036, dark);
+      box(a - 0.006, 0, W - 0.045, a + 0.012, 2.1, W + 0.04, jamb); box(b - 0.012, 0, W - 0.045, b + 0.006, 2.1, W + 0.04, jamb); box(a, 2.088, W - 0.045, b, 2.106, W + 0.04, jamb); box(a, 0, W - 0.05, b, 0.005, W + 0.04, jamb);
+      plane(0.2, 0.1, x, 2.28, W - 0.008, 0, mat('No' + i, 128, 64, (c, w, h) => { c.fillStyle = '#17181a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff9a3c'; c.font = 'bold 46px sans-serif'; c.textAlign = 'center'; c.fillText(['Z', '2', '7'][i], 64, 49); }));
+    });
+    for (const [x, z, s] of [[(C.lifts[0] + C.lifts[1]) / 2, W, -1], [(C.lifts[1] + C.lifts[2]) / 2, W, -1], [C.lift + 0.72, C.L0, 1]]) {
+      box(x - 0.04, 1.0, Math.min(z, z + s * 0.016), x + 0.04, 1.16, Math.max(z, z + s * 0.016), steel); cyl(0.03, 0.006, x, 1.08, z + s * 0.018, 'z', lampY);
+    }
 
     // Tavan: delikli metal şerit, yuvarlak lambalar
-    const strip = BABYLON.MeshBuilder.CreateGround('corr', { width: 0.7, height: 10 }, scene); strip.rotation.x = Math.PI; strip.position.set(2.8, CH - 0.012, -9.2);
+    const strip = (len, x, z, ry) => { const g = BABYLON.MeshBuilder.CreateGround('corr', { width: 0.7, height: len }, scene), u = g.getVerticesData('uv').map((v, i) => i % 2 ? v * len * 1.6 : v); g.setVerticesData('uv', u); g.rotation.set(Math.PI, ry, 0); g.position.set(x, CH - 0.012, z); return g; };
     const sm = mat('Strip', 128, 128, (c, w, h) => {
       c.fillStyle = '#6f6c67'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(30,30,30,.4)'; for (let y = 14; y < h - 10; y += 4) for (let x = 14; x < w - 12; x += 4) c.fillRect(x, y, 2, 2);
       c.fillStyle = '#3f3d3b'; c.fillRect(0, 0, w, 2); c.fillStyle = '#1f1f20'; c.fillRect(0, 0, 5, h); c.fillRect(w - 5, 0, 5, h);
-    }); sm.emissiveTexture.vScale = 16; add(strip, sm);
+    }); const LM = (C.L0 + C.L1) / 2, L0 = -4.2 - C.end, L1 = C.LX + 0.45 - 3.15; add(strip(L0, 2.8, -4.2 - L0 / 2, 0), sm); add(strip(L1, 3.15 + L1 / 2, LM, Math.PI / 2), sm); add(strip(C.F1 - C.F0, C.LX + 0.8, LM, 0), sm);
     const lamp = flat('Lamp', '#ffffff'), rim = flat('Rim', '#b9b6ae');
-    for (const z of [-5.6, -8.0, -10.4, -12.8]) { cyl(0.24, 0.012, 2.8, CH - 0.016, z, 'y', rim); cyl(0.2, 0.006, 2.8, CH - 0.024, z, 'y', lamp); }
+    for (const [x, z] of [[2.8, -5.6], [2.8, -8], [2.8, -10.4], [2.8, -12.8], [2.8, -15.2], [4.7, LM], [7.1, LM], ...[-4.8, -2.4, 0, 2.4, 4.8].map(d => [C.LX + 0.8, LM + d])]) { cyl(0.24, 0.012, x, CH - 0.016, z, 'y', rim); cyl(0.2, 0.006, x, CH - 0.024, z, 'y', lamp); }
 
     // Çıkış tabelası: ok iki yüzde de yangın kapısını gösterir
     const sign = dir => mat('Exit' + dir, 256, 112, (c, w, h) => {
