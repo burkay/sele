@@ -251,72 +251,14 @@
     }
   };
 
-  // Pencere manzarası: bulutlu gökyüzü, uzakta su ve şehir, yakında yüksek bloklar
-  D.view = function (ctx, w, h) {
-    const R = KG.rng(42), hz = Math.round(h * 0.572);
-    let g = ctx.createLinearGradient(0, 0, 0, hz);
-    g.addColorStop(0, '#a9b3ba'); g.addColorStop(0.65, '#d0d5d7'); g.addColorStop(1, '#e2e4e1');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, hz + 2);
-    for (let i = 0; i < 60; i++) {
-      const x = R() * w, y = hz * (0.25 + R() * 0.7), rx = 60 + R() * 260, ry = 4 + R() * 14;
-      ctx.fillStyle = `rgba(255,255,255,${0.04 + R() * 0.07})`;
-      for (const o of [-w, 0, w]) { ctx.beginPath(); ctx.ellipse(x + o, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
+  // Bina koridorunun halısı: 50 cm'lik karolar, koridor boyunca ince gri-kahve çizgiler (doku 1 m)
+  D.corrCarpet = function (ctx, w, h) {
+    const R = KG.rng(31), P = ['#8c857b', '#9d968b', '#b0a99d', '#7e776f', '#948b84', '#a69e93'];
+    for (let r = 0; r < 2; r++) for (let x = 0; x < w; x += 2) {
+      let y = r * h / 2; const end = y + h / 2;
+      while (y < end) { const l = Math.min(end - y, 40 + R() * 190); ctx.fillStyle = P[R() * P.length | 0]; ctx.fillRect(x, y, 2, l); y += l; }
     }
-    // uzak tepeler
-    ctx.fillStyle = '#a7b0b3'; ctx.beginPath(); ctx.moveTo(0, hz);
-    for (let x = 0; x <= w; x += 16) ctx.lineTo(x, hz - 6 - 8 * Math.abs(Math.sin(x / w * Math.PI * 6)) - 4 * Math.sin(x / w * Math.PI * 22));
-    ctx.lineTo(w, hz + 4); ctx.lineTo(0, hz + 4); ctx.fill();
-    // uzak siluet
-    for (let i = 0; i < 260; i++) {
-      const x = R() * w, bw = 2 + R() * 7, tall = R() < 0.12, bh = tall ? 14 + R() * 34 : 3 + R() * 10;
-      const c = 150 + R() * 25 | 0;
-      ctx.fillStyle = `rgb(${c - 8},${c},${c + 6})`; ctx.fillRect(x, hz - bh - 5, bw, bh + 6);
-    }
-    // su
-    const w0 = hz + 1, w1 = hz + Math.round(h * 0.045);
-    g = ctx.createLinearGradient(0, w0, 0, w1); g.addColorStop(0, '#b9c4c5'); g.addColorStop(1, '#9fb0b3');
-    ctx.fillStyle = g; ctx.fillRect(0, w0, w, w1 - w0);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    for (let i = 0; i < 120; i++) ctx.fillRect(R() * w, w0 + R() * (w1 - w0), 10 + R() * 40, 1);
-    // yakın şehir (yukarıdan aşağı: uzaktan yakına)
-    ctx.fillStyle = '#8d978b'; ctx.fillRect(0, w1, w, h - w1);
-    let y = w1 + 2;
-    while (y < h) {
-      const t = (y - w1) / (h - w1), size = 3 + t * t * 90;
-      let x = -R() * size * 2;
-      while (x < w) {
-        const bw = size * (0.7 + R() * 1.3), bh = size * (0.6 + R() * 1.4), pick = R();
-        let col;
-        if (pick < 0.16) col = `rgb(${80 + R() * 30 | 0},${110 + R() * 30 | 0},${70 + R() * 20 | 0})`;
-        else if (pick < 0.62) { const c = 200 + R() * 35 | 0; col = `rgb(${c},${c - 6},${c - 16})`; }
-        else if (pick < 0.8) { const c = 150 + R() * 40 | 0; col = `rgb(${c},${c + 2},${c + 6})`; }
-        else col = `rgb(${170 + R() * 30 | 0},${120 + R() * 20 | 0},${100 + R() * 20 | 0})`;
-        ctx.fillStyle = col; ctx.fillRect(x, y - bh * 0.5, bw, bh);
-        if (pick >= 0.16) {
-          if (size > 10) {
-            ctx.fillStyle = 'rgba(40,50,60,0.28)';
-            const rows = Math.floor(bh / (size * 0.18)), cols = Math.floor(bw / (size * 0.2));
-            for (let r = 0; r < rows; r++) for (let c2 = 0; c2 < cols; c2++)
-              ctx.fillRect(x + c2 * size * 0.2 + size * 0.05, y - bh * 0.5 + r * size * 0.18 + size * 0.05, size * 0.1, size * 0.08);
-          }
-          ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(x + bw * 0.7, y - bh * 0.5, bw * 0.3, bh);
-        }
-        x += bw + R() * size * 0.4;
-      }
-      y += Math.max(2, size * 0.42);
-    }
-    // yakındaki yüksek bloklar
-    for (let i = 0; i < 7; i++) {
-      const x = R() * w, bw = 50 + R() * 90, top = hz - 40 - R() * 130, c = 205 + R() * 25 | 0;
-      ctx.fillStyle = `rgb(${c},${c - 4},${c - 10})`; ctx.fillRect(x, top, bw, h - top);
-      ctx.fillStyle = 'rgba(60,70,80,0.25)';
-      for (let yy = top + 6; yy < h; yy += 14) for (let xx = x + 5; xx < x + bw - 8; xx += 13) ctx.fillRect(xx, yy, 7, 8);
-      ctx.fillStyle = 'rgba(0,0,0,0.07)'; ctx.fillRect(x + bw * 0.65, top, bw * 0.35, h - top);
-    }
-    // pus
-    g = ctx.createLinearGradient(0, hz - 60, 0, h);
-    g.addColorStop(0, 'rgba(225,228,226,0.55)'); g.addColorStop(0.35, 'rgba(225,228,226,0.25)'); g.addColorStop(1, 'rgba(225,228,226,0.05)');
-    ctx.fillStyle = g; ctx.fillRect(0, hz - 60, w, h - hz + 60);
+    ctx.fillStyle = 'rgba(40,36,34,.35)'; ctx.fillRect(0, 0, w, 1); ctx.fillRect(0, h / 2, w, 1);
   };
 
   // Duvar tabloları (palmiye, agav, deniz)
