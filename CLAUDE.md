@@ -61,6 +61,8 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
   - Omuzlar gövdenin içinden başlayıp kola kıvrılır (`lTo` kemiği); uzağa uzanınca omuz en çok `SHIFT` kadar öne gelir. Kol ve bacak rengi `#f1b896` = yüz/gövde dokusunun rengi x tonu: birini değiştirirsen ötekini de.
   - Tepki: `basak.startle(nokta, başSalla)`: irkilir, şaşkın yüz dokusuna geçer (`basakFaceWow`), eşyaya, sonra Sele'ye bakar. Ne zaman ve ne söyleyeceği `main.js` `basakReact` içinde (40 sn'de 3 düşme: baş sallar).
   - Stilize kalsın: fotoğraf gerçekliğine yaklaştırma, karikatürleştirme; görünüş değişikliklerini kullanıcıya sor.
+- `js/city.js`: pencere manzarası (`D.view`, `D.viewFloor`), tamamen uydurma şehir. Metreyle kurulur, silindire ve alttaki diske izdüşürülür (`KG.SKY`). Doku çevrede iki kez döner, şehir merkeze göre simetriktir. Tuvalin ortası salon penceresi (+z: göl, orman, bantlı bloklar), kenarları karşı uçtaki pencere (-x: ağaçlar arasında ince beyaz kuleler, göl yok). Gerçek yapılara benzetme.
+- `js/corridor.js`: bina koridorunun kendinden ışıklı parçaları. Kapıdan çıkınca solda (+x) sırayla: elektrik odası, yangın alarmı, gömülü yangın merdiveni kapısı (z -6), asansör (`KG.LIFTZ`, z -9.15). Hazır geometrinin silinen parçaları `baked.js` `DROP`, duvardaki delikler `KGHOLE`.
 - `js/controls.js`: klavye/fare + yüzen joystick ve butonlar.
 - `js/camera.js`: takip kamerası; `metadata.camBlock` olan parçalara çarpınca yaklaşır.
 - `js/main.js`: motor, ışıklar, gölgeler, kalite, oyun döngüsü, görevler.
