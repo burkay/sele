@@ -226,10 +226,22 @@ window.KG.start = function () {
 
   let toyCool = 0;
   function onHit(a, b, v) { if (a.clink || b.clink) KG.Audio.clink(Math.min(0.6, v * 0.25)); else KG.Audio.thud(Math.min(0.5, v * 0.2)); }
+  // Başak'ın tepkisi: sesin geldiği yere bakar, şaşırır, sonra Sele'ye döner. Üst üste gelirse söylenir.
+  const SAY = { clink: ['Aaa! O neydi?', 'Kırılmadı inşallah!', 'Seleee! Dikkat et!'], soft: ['Hih! Ne düştü?', 'Seleee!', 'Yine ne buldun sen?'], many: ['Yine mi Sele? 😂', 'Evi başıma yıkacaksın!', 'Tamam, anladım, ilgi istiyorsun 😹'] };
+  let falls = [], sayN = 0, sayT = 0;
+  function basakReact(p) { // söylediği söz (söylemezse boş)
+    const now = performance.now() / 1000; if (p.node.position.z < -4.1) return ''; // bina koridorundan duymaz
+    falls = falls.filter(x => now - x < 40); falls.push(now); const many = falls.length >= 3;
+    basak.startle(p.node.position, many);
+    if (now < sayT) return ''; sayT = now + 3;
+    const L = many ? SAY.many : p.clink ? SAY.clink : SAY.soft; return `Başak: "${L[sayN++ % L.length]}"`;
+  }
   function onLand(p, fall, g) {
     if (p.floorItem) fall = Math.max(fall, 0.35); // yerdeki eşya devrilince de ses çıksın
     if (fall > 0.08) { if (p.clink) KG.Audio.clink(Math.min(1, fall)); else KG.Audio.thud(Math.min(1, fall * 0.8)); }
-    if (g < 0.02 && !p.counted) { p.counted = true; completeTask(p, (Math.random() < 0.35 ? 'Başak: "Seleee!" 😾  ' : '') + p.msg); }
+    const say = g < 0.02 && fall > 0.25 && !(p.noTask && p.kind === 'ball') ? basakReact(p) : '';
+    const first = g < 0.02 && !p.counted; if (first) p.counted = true;
+    if (!(first && completeTask(p, (say ? say + '  ' : '') + p.msg)) && say) toast(say, 2);
   }
 
   // Ses aç/kapat: seçim hatırlanır
