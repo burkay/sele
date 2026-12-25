@@ -40,10 +40,10 @@
     getCustomCode(t) {
       return t === 'vertex' ? { CUSTOM_VERTEX_DEFINITIONS: 'attribute vec2 lmuv; varying vec2 vKg;', CUSTOM_VERTEX_MAIN_END: 'vKg = lmuv;' } : {
         CUSTOM_FRAGMENT_DEFINITIONS: 'uniform sampler2D kgLm; varying vec2 vKg;',
-        // asansör kapısının yeri boş bırakılır: arkasında açılan kapı ve kabin var (js/story.js)
+        // asansör kapısının (js/story.js) ve gömülü yangın kapısının (js/corridor.js) yeri duvardan kesilir
         CUSTOM_FRAGMENT_MAIN_BEGIN: `
           #ifdef KGHOLE
-          if (vPositionW.x > 3.53 && vPositionW.x < 3.63 && vPositionW.z > -6.5 && vPositionW.z < -5.5 && vPositionW.y < 2.1) discard;
+          if (vPositionW.x > 3.53 && vPositionW.x < 3.63 && (abs(vPositionW.z + 6.) < .5 || abs(vPositionW.z - (${KG.LIFTZ.toFixed(2)})) < .5) && vPositionW.y < 2.1) discard;
           #endif`,
         CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
           vec3 kgC = texture2D(kgLm, vKg).rgb; vec3 kgE = kgC * kgC * kgP.x + vec3(.035, .034, .032);
@@ -71,11 +71,14 @@
     m_frame: { r: 0.35 }, m_black: { r: 0.42, c: '#1a1a1c' }, m_black2: { r: 0.42, c: '#1a1a1c', two: true }, m_metal: { r: 0.3, m: 1, c: '#b9b9ba' }, m_cab: { r: 0.38 }, m_cab2: { r: 0.42 },
     m_sbgrey: { r: 0.55, c: '#8b9096' }, m_screen: { r: 0.09, c: '#050506' }, m_hob: { r: 0.08, c: '#08090a' }, m_spk: { r: 0.4 }, m_woof: { r: 0.7 }, m_card: { r: 0.9 }, m_paper: { r: 0.9 },
     m_kgrey: { r: 0.16 }, m_kgrey2: { r: 0.16 }, m_ktop: { r: 0.25 }, m_splash: { r: 0.06, c: '#7b9cab' }, m_steel: { r: 0.36, m: 0.5, c: '#c9cbcd' }, m_rose: { r: 0.3, m: 1 },
-    m_xwall: { n: 0.3, nt: 'plaster', s: 0.9, r: 0.9, c: '#c8bba6' }, m_xcarpet: { t: 'carpet', s: 1.3, r: 1, c: '#a79e90', n: 1.3 }, m_xceil: { r: 0.95, c: '#efece6' }, m_xskirt: { r: 0.5 },
+    m_xwall: { n: 0.3, nt: 'plaster', s: 0.9, r: 0.9, c: '#c8bba6' }, m_xcarpet: { t: 'carpet', s: 1.3, r: 1, c: '#ffffff', n: 1.3, draw: 'corrCarpet' }, m_xceil: { r: 0.95, c: '#efece6' }, m_xskirt: { r: 0.5 },
     m_xdoor: { r: 0.45 }, m_xwhite: { r: 0.5 }, m_xmarble: { r: 0.15 }, m_xsteel: { r: 0.35, m: 0.6 }, m_xred: { r: 0.4 }, m_xmat: { r: 1 },
     m_doorg: { r: 0.5 }, m_jamb: { r: 0.45 }, m_door: { r: 0.4 }, m_rad: { r: 0.35 }, m_pot: { r: 0.2 }, m_terra: { r: 0.85 }, m_bowl: { r: 0.5 }, m_orange: { r: 0.45 }, m_plant: { r: 0.45 }, m_plant2: { r: 0.45 },
   };
 
+  // Koridorda sonradan değişen hazır parçalar [malzeme, z0, z1, x0]: çizilmez, yerlerini js/corridor.js ve asansör (js/story.js) alır
+  KG.LIFTZ = -9.15; // asansör kapısının ortası
+  const DROP = [['m_xsteel', -6.7, -5.1, 3.4], ['m_xsteel', -8.95, -8.6, 3.4], ['m_xdoor', -9.8, -8.5, 3.4], ['m_xred', -5.1, -4.7, 3.4], ['m_xexit', -5.1, -4.9, 2.5], ['m_xlight', -13.3, -5.2, 2.4]];
   KG.applyBaked = function (scene, M, merged) {
     const B = KG.baked, tex = (n, srgb, s) => {
       const t = new BABYLON.Texture(B[n], scene, false, true); t.name = n;
@@ -100,7 +103,8 @@
         m.useRoughnessFromMetallicTextureGreen = true; m.useRoughnessFromMetallicTextureAlpha = false; m.useMetallnessFromMetallicTextureBlue = true;
         m.bumpTexture = T(d.t + '_n', false, d.s);
       } else if (d.t) { m.albedoColor.scaleInPlace(1 / F); m.albedoTexture = T(d.t + '_c', true, d.s); m.bumpTexture = T(d.t + '_n', false, d.s); }
-      else if (d.nt) m.bumpTexture = T(d.nt + '_n', false, d.s);
+      if (d.draw) { m.albedoTexture = KG.canvasTex(scene, 't_' + d.draw, 512, 512, KG.draw[d.draw], { aniso: 8 }); m.albedoColor = BABYLON.Color3.White(); }
+      if (d.t) { /* yukarıda */ } else if (d.nt) m.bumpTexture = T(d.nt + '_n', false, d.s);
       else if (src && src.diffuseTexture) { m.albedoTexture = src.diffuseTexture; m.albedoColor = BABYLON.Color3.White(); } // tablolar
       if (m.bumpTexture) m.bumpTexture.level = d.n || 1;
       m.reflectionTexture = env; m.environmentIntensity = L.K * L.env; m.directIntensity = L.K * L.sun / 0.9 * L.patch * (d.sun || 1);
@@ -117,6 +121,8 @@
       for (let i = 0; i < p.nv * 3; i++) { const a = i % 3; pos[i] = p.min[a] + q[i] / 65535 * (p.max[a] - p.min[a]); nrm[i] = n8[i] / 127; }
       const src = p.nv > 65535 ? new Uint32Array(B.bin, p.i, p.ni) : new Uint16Array(B.bin, p.i, p.ni), idx = src.slice();
       for (let i = 0; i < p.ni; i += 3) { idx[i + 1] = src[i + 2]; idx[i + 2] = src[i + 1]; }
+      const drop = DROP.filter(d => d[0] === p.mat);
+      if (drop.length) for (let i = 0; i < p.ni; i += 3) { const c = a => (pos[idx[i] * 3 + a] + pos[idx[i + 1] * 3 + a] + pos[idx[i + 2] * 3 + a]) / 3; if (drop.some(d => c(2) > d[1] && c(2) < d[2] && c(0) > d[3])) idx[i + 1] = idx[i + 2] = idx[i]; }
       const mesh = new BABYLON.Mesh('bk_' + p.part + '_' + p.mat, scene), vd = new BABYLON.VertexData();
       vd.positions = pos; vd.normals = nrm; vd.indices = idx; if (p.u >= 0) vd.uvs = new Float32Array(B.bin, p.u, p.nv * 2); vd.applyToMesh(mesh);
       if (p.part === 'room') {

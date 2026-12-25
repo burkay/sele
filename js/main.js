@@ -27,6 +27,7 @@ window.KG.start = function () {
 
   const world = new KG.World();
   const apt = KG.buildApartment(scene, world);
+  KG.createCorridor(scene); // bina koridorunun kapıları, alarmı ve tavanı
 
   // ---------- Işıklar: bulutlu gün ışığı ----------
   // Dairenin gökyüzü ışığı ve ışık sekmeleri Blender'da hesaplandı (tex/lm.webp). Burada yalnızca güneş (gölgeli)
@@ -123,7 +124,9 @@ window.KG.start = function () {
   let saved = null; try { saved = localStorage.getItem('kg.quality'); } catch (_) { }
   let high = saved ? saved === 'high' : true, pipeline = null, ssao = null;
   const dpr = window.devicePixelRatio || 1;
-  let resMax = Math.min(dpr, 2), res = resMax; // render çözünürlüğü = CSS piksel × res
+  // Çok büyük ekranda (4K, 5K) toplam 5 milyon pikselle sınırlı: her tam ekran katman pikselle birlikte büyür, ekran kartı belleği taşmasın
+  const maxRes = () => Math.max(1, Math.min(dpr, high ? 2 : 1.5, Math.sqrt(5e6 / Math.max(1, innerWidth * innerHeight))));
+  let resMax = maxRes(), res = resMax; // render çözünürlüğü = CSS piksel × res
   function applyRes() { engine.setHardwareScalingLevel(1 / res); }
   // Ayna: yüksek kalitede gerçek yansıma (yalnızca kedi yakındayken güncellenir), düşükte koyu parlak yüzey.
   let mirrorTex = null, mirrorLive = -1;
@@ -148,7 +151,7 @@ window.KG.start = function () {
     if (near !== mirrorLive) { mirrorLive = near; mirrorTex.refreshRate = near ? 1 : 0; }
   }
   function applyQuality() {
-    resMax = Math.min(dpr, high ? 2 : 1.5); res = resMax; applyRes();
+    resMax = maxRes(); res = resMax; applyRes();
     // Düşük kalitede güneş gölgesi bir kez hesaplanıp dondurulur (yalnızca daire); yüksekte her karede
     const smap = sg.getShadowMap(); smap.renderList = high ? castAll : castStatic; smap.refreshRate = high ? 1 : 0;
     catVis.setFur(high); // tüy katmanları yalnızca yüksek kalitede
@@ -161,7 +164,7 @@ window.KG.start = function () {
     } else if (!high && ssao) { ssao.dispose(); ssao = null; }
     if (high && !pipeline) {
       pipeline = new BABYLON.DefaultRenderingPipeline('pp', true, scene, [rig.cam]);
-      if (!isTouch) pipeline.samples = 4;
+      if (!isTouch && !ssao) pipeline.samples = 4; // ssao varken sahne ön geçişe çizilir: MSAA görüntüyü değiştirmez, 150 MB'a varan bellek yer
       pipeline.fxaaEnabled = true;
       pipeline.bloomEnabled = true; pipeline.bloomThreshold = 0.82; pipeline.bloomWeight = 0.25;
       pipeline.bloomKernel = isTouch ? 24 : 48; pipeline.bloomScale = 0.5;
@@ -361,7 +364,7 @@ window.KG.start = function () {
     const outside = cat.pos.z < -4.15;
     if (outside !== wasOutside) { wasOutside = outside; sun.excludedMeshes = outside ? sunOff.concat(catLit) : sunOff; }
     if (cat.pos.z < -4.7) completeTask('out', 'Sele dışarıda! Koridor baştan sona senin 🐾');
-    if (cat.pos.z < -13.2) completeTask('corridorEnd', 'Koridorun sonu. Buradan ötesi yangın merdiveni 🚪');
+    if (cat.pos.z < -13.2) completeTask('corridorEnd', 'Koridorun sonu. Bu kapıdan yemek kokusu geliyor 🚪');
     // Ayna: önünde durup aynaya bakınca (yaklaşık 1 sn)
     const mr = apt.mirror, facingMirror = Math.sin(cat.yaw) > 0.6;
     if (cat.pos.y < 0.1 && cat.pos.x > mr.x - 1.1 && cat.pos.z > mr.z0 && cat.pos.z < mr.z1 && facingMirror && cat.speed < 0.4) mirrorT += dt; else mirrorT = 0;
@@ -451,7 +454,7 @@ window.KG.start = function () {
     }
   });
 
-  window.addEventListener('resize', () => engine.resize());
+  window.addEventListener('resize', () => { resMax = maxRes(); if (res > resMax) { res = resMax; applyRes(); } engine.resize(); });
   scene.executeWhenReady(() => $('loading').classList.add('hidden'));
 
   // Test ve hata ayıklama için
