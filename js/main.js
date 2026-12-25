@@ -59,7 +59,14 @@ window.KG.start = function () {
   sg.filteringQuality = BABYLON.ShadowGenerator.QUALITY_MEDIUM;
   sg.bias = 0.0015; sg.normalBias = 0.015; sg.setDarkness(0);
   if (!isTouch) sg.filteringQuality = BABYLON.ShadowGenerator.QUALITY_HIGH; // (yumuşayan gölge modu tavandan güneş sızdırıyordu)
+  const sunStopM = new BABYLON.StandardMaterial('m_sunStop', scene); sunStopM.disableLighting = true;
   apt.statics.forEach(s => { s.mesh.receiveShadows = true; if (s.cast) sg.addShadowCaster(s.mesh, false); });
+  // İç koridorun dışına ışık engeli: gölge haritasının kenar payı yüzünden duvar diplerinden güneş sızıp beyaz çizgi oluyordu
+  for (const [x0, x1, z0, z1] of [[3.7, 5.3, -1.13, -0.95], [4.92, 5.3, -2.3, -0.95]]) {
+    const b = BABYLON.MeshBuilder.CreateBox('sunStop', { width: x1 - x0, height: 2.9, depth: z1 - z0 }, scene);
+    b.position.set((x0 + x1) / 2, 1.3, (z0 + z1) / 2); b.isPickable = false; b.freezeWorldMatrix(); sg.addShadowCaster(b, false);
+    b.material = sunStopM;
+  }
   const castStatic = sg.getShadowMap().renderList.slice();
   catVis.meshes.forEach(m => { sg.addShadowCaster(m, false); m.receiveShadows = true; });
   catVis.shells.forEach(m => { m.receiveShadows = true; }); // tüy katmanları gölge düşürmez, yalnızca alır

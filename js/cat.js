@@ -17,10 +17,12 @@
     // ---------- Malzemeler ----------
     const strandN = KG.normalTex(scene, 't_seleStrandN', 256, 256, D.furStrands, 1.6);
     strandN.uScale = 3; strandN.vScale = 2; strandN.level = 0.7;
+    const gloss = (n, lv) => { const t = KG.canvasTex(scene, n, 256, 256, (c, w, h) => D.furGloss(c, w, h, lv)); t.uScale = 4; t.vScale = 3; return t; };
+    const glossBase = gloss('t_seleGloss', 0.28), glossShell = gloss('t_seleGlossShell', 0.2);
     function furMat(name, tex) {
       const m = new BABYLON.StandardMaterial(name, scene);
       m.diffuseTexture = tex; m.bumpTexture = strandN;
-      m.specularColor = new BABYLON.Color3(0.38, 0.37, 0.36); m.specularPower = 8; // geniş, yumuşak kürk parıltısı
+      m.specularTexture = glossBase; m.specularPower = 8; // geniş, yumuşak kürk parıltısı
       // Kenarlarda soluk parıltı: siyah kedi koyu zeminde düz siluete dönmesin
       m.emissiveColor = new BABYLON.Color3(0.012, 0.011, 0.012);
       m.emissiveFresnelParameters = new BABYLON.FresnelParameters();
@@ -54,7 +56,7 @@
         m.diffuseTexture = tex; m.bumpTexture = null;
         m.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST; m.alphaCutOff = 0.2 + 0.72 * f;
         m.diffuseColor = new BABYLON.Color3(c, c, c);
-        m.specularColor = new BABYLON.Color3(0.25, 0.245, 0.24);
+        m.specularTexture = glossShell;
         list.push(m);
       }
       return list;

@@ -4,7 +4,8 @@
 (function () {
   const KG = window.KG = window.KG || {};
   // Işık dengesi. K: dairenin genel parlaklığı; sun: Blender'daki güneş gücü (bake.py ile aynı olmalı).
-  const L = KG.LOOK = { K: 5.0, sun: 3.2, env: 1, bump: 0.7, view: 1.7, dyn: 1.0 };
+  // knee/press: bu parlaklığın üstündeki ışık yumuşakça bastırılır (pencere önü bembeyaz yanmasın); patch: güneş lekesinin gücü.
+  const L = KG.LOOK = { K: 5.0, sun: 3.2, env: 1, bump: 0.7, view: 1.7, dyn: 1.0, knee: 0.4, press: 1.1, patch: 0.5 };
 
   // ---------- Dosyaları yükle ----------
   const TEX = ['floor_c', 'floor_n', 'floor_r', 'oak_c', 'oak_n', 'oak_r', 'linen_c', 'linen_n', 'carpet_c', 'carpet_n', 'velvet_c', 'velvet_n', 'boucle_c', 'boucle_n', 'plaster_n', 'lm'];
@@ -35,12 +36,13 @@
     getSamplers(s) { s.push('kgLm'); }
     getAttributes(a) { a.push('lmuv'); }
     getUniforms() { return { ubo: [{ name: 'kgP', size: 4, type: 'vec4' }], fragment: 'uniform vec4 kgP;' }; }
-    bindForSubMesh(u) { u.updateFloat4('kgP', L.K * KG.lmScale, L.bump, this.gloss, 0); u.setTexture('kgLm', this.tex); }
+    bindForSubMesh(u) { u.updateFloat4('kgP', L.K * KG.lmScale, L.bump, this.gloss, L.press); u.setTexture('kgLm', this.tex); }
     getCustomCode(t) {
       return t === 'vertex' ? { CUSTOM_VERTEX_DEFINITIONS: 'attribute vec2 lmuv; varying vec2 vKg;', CUSTOM_VERTEX_MAIN_END: 'vKg = lmuv;' } : {
         CUSTOM_FRAGMENT_DEFINITIONS: 'uniform sampler2D kgLm; varying vec2 vKg;',
         CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
           vec3 kgC = texture2D(kgLm, vKg).rgb; vec3 kgE = kgC * kgC * kgP.x + vec3(.035, .034, .032);
+          float kgO = max(0., dot(kgE, vec3(.3, .6, .1)) - ${L.knee.toFixed(2)}); kgE *= (${L.knee.toFixed(2)} + kgO / (1. + kgO * kgP.w)) / (${L.knee.toFixed(2)} + kgO + 1e-4) * step(1e-5, kgO) + 1. - step(1e-5, kgO);
           // ışık çoğunlukla pencereden gelir: kabartma (dokuma, sıva, derz) o yöne göre belirsin
           float kgB = clamp(1. + kgP.y * dot(normalW - geometricNormalW, vec3(-.1, .5, .86)) , .35, 1.8);
           #ifdef REFLECTION
@@ -96,7 +98,7 @@
       else if (d.nt) m.bumpTexture = T(d.nt + '_n', false, d.s);
       else if (src && src.diffuseTexture) { m.albedoTexture = src.diffuseTexture; m.albedoColor = BABYLON.Color3.White(); } // tablolar
       if (m.bumpTexture) m.bumpTexture.level = d.n || 1;
-      m.reflectionTexture = env; m.environmentIntensity = L.K * L.env; m.directIntensity = L.K * L.sun / 0.9;
+      m.reflectionTexture = env; m.environmentIntensity = L.K * L.env; m.directIntensity = L.K * L.sun / 0.9 * L.patch;
       m.maxSimultaneousLights = 2; m.backFaceCulling = !d.two && name !== 'm_curtain'; m.twoSidedLighting = !!d.two;
       new LightPlugin(m, lm, 1.6 / L.K);
       pbr[name] = m; return m;

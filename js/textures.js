@@ -58,6 +58,16 @@
       for (const oy of [0, -h, h]) { ctx.beginPath(); ctx.moveTo(x, y + oy); ctx.lineTo(x + dx, y + oy + len); ctx.stroke(); }
     }
   };
+  // Kürkün parıltı haritası: parıltı düz bir leke değil, tel tel ve öbek öbek olsun (yoksa kürk plastik gibi durur). lv: ortalama parlaklık 0..1
+  D.furGloss = function (ctx, w, h, lv) {
+    const R = KG.rng(77), c = v => Math.min(255, v * lv * 255) | 0;
+    ctx.fillStyle = `rgb(${c(0.6)},${c(0.6)},${c(0.62)})`; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * h / 22; i++) {
+      const x = R() * w, y = R() * h, len = 10 + R() * 26, g = c(R() < 0.55 ? 0.15 + R() * 0.4 : 1.2 + R() * 1.6), dx = (R() - 0.5) * 5;
+      ctx.strokeStyle = `rgba(${g},${g},${g},0.6)`; ctx.lineWidth = 0.7 + R() * 0.9;
+      for (const oy of [0, -h, h]) { ctx.beginPath(); ctx.moveTo(x, y + oy); ctx.lineTo(x + dx, y + oy + len); ctx.stroke(); }
+    }
+  };
   // Siyah kürk: tam siyah değil; kahve-siyah zemin, tel tel açık/koyu kıllar, güneşte kızıla çalan lekeler.
   function coatBase(ctx, w, h, seed, whites) {
     const R = KG.rng(seed);
