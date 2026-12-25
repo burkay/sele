@@ -60,6 +60,11 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
 - `js/controls.js`: klavye/fare + yüzen joystick ve butonlar.
 - `js/camera.js`: takip kamerası; `metadata.camBlock` olan parçalara çarpınca yaklaşır.
 - `js/main.js`: motor, ışıklar, gölgeler, kalite, oyun döngüsü, görevler.
+- `js/story.js`: keşif görevleri (`STORY_TASKS`), televizyon (`createTV`, kumandaya pati atınca açılır), asansör (`createLift`), ara sahneler (`play([[süre, başta, kamera]])`) ve bölüm sonu kartı (`#end`).
+  - Bütün görevler bitince `finale()`: Başak konuşur, asansör açılır, listeye `lift` görevi eklenir; Sele kabine girince `ride()` ve kart. Tamamlanan görev sayısı değişirse final kendiliğinden ona uyar.
+  - Asansörün yeri duvardan gölgelendiricide kesilir (`baked.js` `KGHOLE`, yalnızca `m_xwall/white/steel/skirt`); kapalıyken yolu `world.liftGate` çizgisi keser.
+  - `tidy()`: Sele koridorda ilerideyken Başak düşen eşyaları (4+) yerine koyar; seri görevi kilitlenmesin diye.
+  - Sahne oynarken `story.active` doğrudur: girdi kapalı, kamera sahnenindir. Eklenti kodu (`LightPlugin`) malzemeden malzemeye değişecekse `prepareDefines` içinde ayrı bir tanım gerekir; yoksa ilk derlenen gölgelendirici hepsine uygulanır.
   - Görevler `tasks` dizisinde (her eşya + "tree", "drink"); `completeTask(key, mesaj)` ile tamamlanır. Görev hapına basınca kalan/tamamlanan listesi (`#tasks`) açılır. Yeni oda eklerken görevlerini de buraya ekle.
 
 ## Koordinatlar ve kurallar

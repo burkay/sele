@@ -330,7 +330,11 @@
     {
       const X0 = 2.0, X1 = 3.6, Z0 = -14.2, Z1 = -4.2, CH = 2.5, N = { cast: false }, NC = { cast: false, cam: true };
       reg(polyMesh('corrFloor', [[[X0, Z0], [X1, Z0], [X1, -4.0], [X0, -4.0]]], 0, false, M.xCarpet, 1), N);
-      world.addSeg(X0, Z1, X0, Z0); world.addSeg(X0, Z0, X1, Z0); world.addSeg(X1, Z0, X1, Z1);
+      world.addSeg(X0, Z1, X0, Z0); world.addSeg(X0, Z0, X1, Z0);
+      // Sağ duvar: asansörün kapı boşluğu ve kabini (görüntüsü js/story.js). Kapı kapalıyken `liftGate` çizgisi yolu keser.
+      const A0 = -6.5, A1 = -5.5, AX = 4.75;
+      world.addSeg(X1, Z0, X1, A0); world.addSeg(X1, A0, AX, A0); world.addSeg(AX, A0, AX, A1); world.addSeg(AX, A1, X1, A1); world.addSeg(X1, A1, X1, Z1);
+      world.addSeg(X1, A0, X1, A1); world.liftGate = world.segs[world.segs.length - 1];
       // Daire duvarının koridor yüzü ve kapı aralığının yanakları (çizgiler tek yönlü: içerisi solda kalır).
       // Bunlar olmazsa Sele koridordan dönerken duvarın kalınlığına girebiliyor.
       world.addSeg(2.35, Z1, X0, Z1); world.addSeg(X1, Z1, 3.25, Z1);
@@ -554,6 +558,7 @@
     box('sbPlinth', 2.97, 0, -0.2, 3.4, 0.02, 1.48, M.black);
     for (let i = 0; i < 3; i++) { const z0 = -0.22 + i * 1.72 / 3; box('sbDoor', 2.935, 0.06, z0 + 0.008, 2.952, 0.56, z0 + 1.72 / 3 - 0.008, M.sbGrey); }
     col(2.935, 0, -0.22, 3.4, 0.6, 1.5, true, 'tvUnit');
+    col(2.935, 0.5, 0.02, 3.1, 0.6, 1.26, true, 'tvUnitFront'); // televizyonun önüne atlanabilsin (geniş kutunun hedefi ekrana çok yakın kalıyordu)
     box('tvStand', 3.1, 0.6, 0.44, 3.32, 0.615, 0.84, M.black);
     box('tvNeck', 3.2, 0.615, 0.6, 3.24, 0.72, 0.68, M.black);
     box('tvPanel', 3.13, 0.7, 0.0, 3.19, 1.42, 1.28, M.black, { collide: true, jump: false });

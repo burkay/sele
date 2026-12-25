@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Sele</title>
 <meta name="claude:search" content="Tarayıcıda çalışan 3 boyutlu kedi oyunu. Siyah bir kediyle gerçekçi ışıklı bir dairede gezilir, mobilyalara tırmanılır, eşyalar yere düşürülür ve görevler tamamlanır. Telefonda dokunmatik joystick, bilgisayarda klavye ve fare ile oynanır.">
-<link rel="stylesheet" href="css/style.css?v=67">
+<link rel="stylesheet" href="css/style.css?v=68">
 <script>
   // Telefonda hata ayıklamak için: yakalanmayan hataları ekranda göster
   window.addEventListener('error', function (e) {
@@ -76,6 +76,19 @@
     <button id="btnStart">Başla</button>
   </div>
 </div>
+<div id="cine"><div class="bar"></div><div id="cineText"></div></div>
+<div id="fade"></div>
+<div id="end" class="hidden">
+  <div class="card">
+    <h1>Bölüm 1 bitti</h1>
+    <div class="sub">Sele evi ve koridoru fethetti</div>
+    <ul id="endStats"></ul>
+    <p>Asansör zemin katta durdu. Kapının arkasında yepyeni kokular var…</p>
+    <p class="tip">Bölüm 2 hazırlanıyor.</p>
+    <button id="endStay">Evde dolaşmaya devam et</button>
+    <button id="endAgain">Baştan başla</button>
+  </div>
+</div>
 <div id="iosFull" class="hidden">
   <div class="card">
     <h2>Tam ekran (iPhone)</h2>
@@ -92,16 +105,17 @@
 <div id="loading">Yükleniyor…</div>
 
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.0/babylon.js"></script>
-<script src="js/textures.js?v=67"></script>
-<script src="js/physics.js?v=67"></script>
-<script src="js/room.js?v=67"></script>
-<script src="js/meshkit.js?v=67"></script>
-<script src="js/baked.js?v=67"></script>
-<script src="js/cat.js?v=67"></script>
-<script src="js/human.js?v=67"></script>
-<script src="js/controls.js?v=67"></script>
-<script src="js/camera.js?v=67"></script>
-<script src="js/audio.js?v=67"></script>
-<script src="js/main.js?v=67"></script>
+<script src="js/textures.js?v=68"></script>
+<script src="js/physics.js?v=68"></script>
+<script src="js/room.js?v=68"></script>
+<script src="js/meshkit.js?v=68"></script>
+<script src="js/baked.js?v=68"></script>
+<script src="js/cat.js?v=68"></script>
+<script src="js/human.js?v=68"></script>
+<script src="js/controls.js?v=68"></script>
+<script src="js/camera.js?v=68"></script>
+<script src="js/audio.js?v=68"></script>
+<script src="js/story.js?v=68"></script>
+<script src="js/main.js?v=68"></script>
 </body>
 </html>

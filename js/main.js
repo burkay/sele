@@ -180,11 +180,12 @@ window.KG.start = function () {
       { key: 'lap', text: "Başak'ın kucağına çık", done: false },
       { key: 'out', text: 'Kapıdan bina koridoruna çık', done: false },
       { key: 'corridorEnd', text: 'Koridorun sonuna kadar yürü', done: false },
-    ]);
+    ], KG.STORY_TASKS.map(t => ({ ...t, done: false })));
+  let story = null, savedKeys = [];
   // İlerleme tarayıcıda saklanır (kg.done). Eşya görevinin anahtarı eşyanın adı; eşyalar yenilemede yerine döner, görev tamam kalır.
   const saveKey = t => typeof t.key === 'string' ? t.key : 'esya:' + t.key.name;
   try {
-    const old = JSON.parse(localStorage.getItem('kg.done') || '[]');
+    const old = savedKeys = JSON.parse(localStorage.getItem('kg.done') || '[]');
     for (const t of tasks) if (old.includes(saveKey(t))) { t.done = true; if (typeof t.key !== 'string') t.key.counted = true; }
   } catch (_) { }
   function saveTasks() { try { localStorage.setItem('kg.done', JSON.stringify(tasks.filter(t => t.done).map(saveKey))); } catch (_) { } }
@@ -201,8 +202,8 @@ window.KG.start = function () {
     if (!t || t.done) return false;
     t.done = true; renderTasks(); saveTasks();
     const n = tasks.filter(x => x.done).length;
-    if (n === tasks.length) toast('Bütün görevler tamam! Aferin Sele 😼', 4);
-    else toast(`${msg} (${n}/${tasks.length})`, 2.2);
+    toast(`${msg} (${n}/${tasks.length})`, 2.6);
+    if (n === tasks.length && key !== 'lift') story.finale(); // js/story.js
     return true;
   }
   renderTasks();
@@ -211,7 +212,7 @@ window.KG.start = function () {
   let sureT = 0;
   $('btnRestart').addEventListener('click', () => {
     const b = $('btnRestart');
-    if (b.classList.contains('sure')) { try { localStorage.removeItem('kg.done'); } catch (_) { } location.reload(); return; }
+    if (b.classList.contains('sure')) { try { localStorage.removeItem('kg.done'); localStorage.removeItem('kg.stats'); } catch (_) { } location.reload(); return; }
     b.classList.add('sure'); b.textContent = 'Emin misin? Yine bas';
     clearTimeout(sureT); sureT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Baştan başla'; }, 3500);
   });
@@ -239,6 +240,7 @@ window.KG.start = function () {
   function onLand(p, fall, g) {
     if (p.floorItem) fall = Math.max(fall, 0.35); // yerdeki eşya devrilince de ses çıksın
     if (fall > 0.08) { if (p.clink) KG.Audio.clink(Math.min(1, fall)); else KG.Audio.thud(Math.min(1, fall * 0.8)); }
+    if (g < 0.02 && fall > 0.25 && !p.noTask) story.onFall(p);
     const say = g < 0.02 && fall > 0.25 && !(p.noTask && p.kind === 'ball') ? basakReact(p) : '';
     const first = g < 0.02 && !p.counted; if (first) p.counted = true;
     if (!(first && completeTask(p, (say ? say + '  ' : '') + p.msg)) && say) toast(say, 2);
@@ -300,6 +302,8 @@ window.KG.start = function () {
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) KG.Audio.resume(); });
 
+  story = KG.createStory({ scene, world, apt, cat, basak, rig, tasks, completeTask, toast, renderTasks, saved: savedKeys });
+
   // ---------- Oyun döngüsü ----------
   let fpsT = 0, resT = 0, resN = 0, mirrorT = 0, lapT = 0, warm = 0, happyT = 0;
   const lastCat = cat.pos.clone();
@@ -309,12 +313,13 @@ window.KG.start = function () {
   engine.runRenderLoop(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
     input.poll();
-    if (!started) { input.mx = input.my = 0; input.jump = input.swat = input.meow = false; }
+    if (!started || story.active) { input.mx = input.my = 0; input.jump = input.swat = input.meow = false; }
 
     cat.update(dt, input, rig.yaw);
     pillowPush(dt);
     for (const e of cat.events) {
       if (e === 'meow') {
+        story.onMeow();
         // Başak'ın yanında selamlama ("mrrp"), başka yerde rastgele normal / kısa / uzun miyav
         const near = nearBasak(1.4), dur = KG.Audio.meow(near && Math.random() < 0.7 ? 'trill' : undefined);
         cat.meowT = dur + 0.08; meowDur = dur + 0.08;
@@ -330,6 +335,7 @@ window.KG.start = function () {
         const hit = KG.catSwat(cat, apt.pushables, world, swatSide);
         const tb = toy.ball;
         if (hit) KG.Audio.swish();
+        if (story.onSwat(hit) || hit) { /* televizyon, battaniye ya da eşya */ }
         else if (Math.hypot(tb.x - cat.pos.x, tb.z - cat.pos.z) < 0.5 && tb.y > cat.pos.y - 0.05 && tb.y < cat.pos.y + 0.6) {
           toy.hit(Math.sin(cat.yaw), Math.cos(cat.yaw), 1.5); KG.Audio.swish(); toyCool = 0.4;
           if (!completeTask('toy', 'Pat! Top sallanıyor 🧶')) toast('Pat!', 1);
@@ -339,7 +345,7 @@ window.KG.start = function () {
           if (!completeTask('pet', 'Başak seni sevdi 💕 Mırr…')) toast('Başak seni sevdi 💕 Mırr…', 2);
         }
         else if (cat.pos.y < 0.05 && Math.hypot(cat.pos.x - apt.fountain.x, cat.pos.z - apt.fountain.z) < 0.45) {
-          cat.startDrink(); KG.Audio.lap(); if (!completeTask('drink', 'Lık lık… su içtin 💧')) toast('Lık lık… su içtin 💧', 2);
+          cat.startDrink(); story.onDrink(); KG.Audio.lap(); if (!completeTask('drink', 'Lık lık… su içtin 💧')) toast('Lık lık… su içtin 💧', 2);
         }
           }
     if (cat.grounded && !cat.jump && cat.pos.y > 1.3 && cat.pos.y < 1.6) completeTask('tree', 'Zirvedesin! Evi tepeden izliyorsun 🐾');
@@ -359,6 +365,7 @@ window.KG.start = function () {
     lapT = onLap ? lapT + dt : 0;
     if (lapT > 1 && completeTask('lap', "Mırr… Başak'ın kucağı evin en sıcak yeri 💕")) { basak.pet(3); KG.Audio.purr(3); }
     if (onLap && lapT > 1) basak.pet(0.2);
+    story.update(dt, started, onLap);
     basak.update(dt, cat, catSpine);
     KG.catPush(cat, apt.pushables);
     KG.updatePushables(world, apt.pushables, dt, onLand, onHit);
@@ -408,7 +415,7 @@ window.KG.start = function () {
     blobMat.alpha = Math.max(0.25, 1 - hgt * 0.6);
 
     const t = cat.target;
-    if (t && started && !cat.jump) {
+    if (t && started && !cat.jump && !story.active) {
       marker.setEnabled(true);
       marker.position.set(t.x, t.y + (Math.abs(t.y - 0.82) < 0.001 ? 0.045 : 0.012), t.z); // kanepe sırtının minderi çarpışma kutusundan 3.5 cm yüksek, halka içinde kalmasın
       const pulse = 1 + 0.12 * Math.sin(performance.now() * 0.008);
@@ -416,9 +423,9 @@ window.KG.start = function () {
     } else marker.setEnabled(false);
     $('btnJump').classList.toggle('ready', !!(t && started));
 
-    rig.update(dt, cat, input);
+    if (!story.camera()) rig.update(dt, cat, input);
     // Kamera kediye çok yaklaşınca kedi yarı saydam olsun, önü görünsün
-    const vis = KG.clamp((rig.cur - 0.22) / 0.2, 0.3, 1);
+    const vis = story.active ? 1 : KG.clamp((rig.cur - 0.22) / 0.2, 0.3, 1);
     if (vis !== catVis.vis) { catVis.vis = vis; catVis.setVisibility(vis); }
     input.consume();
     scene.render();
@@ -441,7 +448,7 @@ window.KG.start = function () {
   scene.executeWhenReady(() => $('loading').classList.add('hidden'));
 
   // Test ve hata ayıklama için
-  KG.game = { engine, scene, world, apt, cat, catVis, rig, input, tasks, basak, setQuality: h => { high = h; applyQuality(); }, getRes: () => res };
+  KG.game = { engine, scene, world, apt, cat, catVis, rig, input, tasks, basak, story, completeTask, setQuality: h => { high = h; applyQuality(); }, getRes: () => res };
 };
 
 // Önce ışık, geometri ve dokular yüklenir, sonra oyun başlar.
