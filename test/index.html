@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#151413">
+<meta name="apple-mobile-web-app-title" content="Sele TEST">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Sele TEST</title>
+<meta name="claude:search" content="Tarayıcıda çalışan 3 boyutlu kedi oyunu. Siyah bir kediyle gerçekçi ışıklı bir dairede gezilir, mobilyalara tırmanılır, eşyalar yere düşürülür ve görevler tamamlanır. Telefonda dokunmatik joystick, bilgisayarda klavye ve fare ile oynanır.">
+<!-- TEST -->
+<meta name="robots" content="noindex">
+<script>
+  // Test sayfası canlı oyunla aynı tarayıcı kaydını paylaşır: anahtarların başına "test." koy, ilerleme karışmasın
+  ['getItem', 'setItem', 'removeItem'].forEach(function (f) {
+    var o = Storage.prototype[f];
+    Storage.prototype[f] = function (k) { arguments[0] = 'test.' + k; return o.apply(this, arguments); };
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'), s = document.querySelector('script[src*="main.js"]');
+    d.id = 'testTag'; d.textContent = 'TEST v' + s.src.split('v=')[1];
+    d.style.cssText = 'position:fixed;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);z-index:999;pointer-events:none;background:#e0762c;color:#fff;font:700 12px/1 system-ui,sans-serif;padding:5px 9px;border-radius:9px';
+    document.body.appendChild(d);
+  });
+</script>
+<!-- /TEST -->
+<link rel="stylesheet" href="css/style.css?v=70">
+<script>
+  // Telefonda hata ayıklamak için: yakalanmayan hataları ekranda göster
+  window.addEventListener('error', function (e) {
+    var l = document.getElementById('loading');
+    if (l) { l.classList.remove('hidden'); l.textContent = 'Hata: ' + e.message; }
+  });
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="topbar">
+    <div id="objWrap">
+      <button id="objective" class="pill">Görevler <b id="objCount">0/0</b> <span class="caret">▾</span></button>
+      <div id="tasks" class="hidden">
+        <div class="tHead">Kalan</div><ul id="taskTodo"></ul>
+        <div class="tHead">Tamamlanan</div><ul id="taskDone"></ul>
+        <button id="btnRestart">Baştan başla</button>
+      </div>
+    </div>
+    <div id="topBtns">
+      <span id="fps" class="pill small"></span>
+      <button id="btnQuality" class="pill small">Kalite</button>
+      <button id="btnMute" class="pill small" title="Ses">🔊</button>
+      <button id="btnFull" class="pill small" title="Tam ekran">⛶</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div id="hintDesktop" class="pill small">WASD/oklar: yürü · Shift: koş · Boşluk: zıpla · E: pati · M: miyav · Fareyle sürükle: kamera · Tekerlek: yakınlaş</div>
+  <div id="touch">
+    <div id="joyZone"></div>
+    <div id="joyBase"><div id="joyKnob"></div></div>
+    <div id="actBtns">
+      <button id="btnMeow" class="act small">Miyav</button>
+      <button id="btnSwat" class="act">Pati</button>
+      <button id="btnJump" class="act big">Zıpla</button>
+    </div>
+  </div>
+</div>
+
+<div id="start">
+  <div class="card">
+    <h1>Sele</h1>
+    <div class="sub">Prototip · Bölüm 1: Daire</div>
+    <p>Sen Sele'sin, amber gözlü siyah bir kedi. Evi keşfet, mobilyalara tırman, masalardaki eşyaları yere düşür.</p>
+    <ul class="desktop-only">
+      <li><b>WASD / oklar</b> yürü, <b>Shift</b> koş</li>
+      <li><b>Boşluk</b> zıpla: halka çıkan yere atlarsın</li>
+      <li><b>E</b> pati at (çeşmenin yanında: su iç), <b>M</b> miyavla</li>
+      <li><b>Fareyle sürükle</b> kamerayı çevir, <b>tekerlek</b> yakınlaştır</li>
+    </ul>
+    <ul class="touch-only">
+      <li><b>Sol başparmak</b> yürü (sonuna kadar it: koş)</li>
+      <li><b>Sağ tarafta sürükle</b> kamerayı çevir</li>
+      <li><b>Zıpla</b> halka çıkan yere atlar</li>
+      <li><b>Pati</b> eşyaya vur / su iç, <b>Miyav</b> miyavla</li>
+    </ul>
+    <p class="ios-only tip">📱 Tam ekran için: Safari'de <b>Paylaş</b> ⬆ → <b>Ana Ekrana Ekle</b>, sonra oyunu ana ekrandaki simgeden aç.</p>
+    <button id="btnStart">Başla</button>
+  </div>
+</div>
+<div id="cine"><div class="bar"></div><div id="cineText"></div></div>
+<div id="fade"></div>
+<div id="end" class="hidden">
+  <div class="card">
+    <h1>Bölüm 1 bitti</h1>
+    <div class="sub">Sele evi ve koridoru fethetti</div>
+    <ul id="endStats"></ul>
+    <p>Asansör zemin katta durdu. Kapının arkasında yepyeni kokular var…</p>
+    <p class="tip">Bölüm 2 hazırlanıyor.</p>
+    <button id="endStay">Evde dolaşmaya devam et</button>
+    <button id="endAgain">Baştan başla</button>
+  </div>
+</div>
+<div id="iosFull" class="hidden">
+  <div class="card">
+    <h2>Tam ekran (iPhone)</h2>
+    <p>iPhone'da Safari, sayfaları tam ekran yapmaya izin vermiyor. Oyunu uygulama gibi açarsan adres çubuğu ve alt çubuk kaybolur:</p>
+    <ol>
+      <li>Alttaki <b>Paylaş</b> butonuna bas (kare ve yukarı ok ⬆)</li>
+      <li><b>Ana Ekrana Ekle</b>'yi seç, sonra <b>Ekle</b></li>
+      <li>Oyunu ana ekrandaki <b>Sele</b> simgesinden aç</li>
+    </ol>
+    <button id="iosFullClose">Tamam</button>
+  </div>
+</div>
+<div id="rotate"><div>📱 ↻<br>Telefonu yan çevir</div></div>
+<div id="loading">Yükleniyor…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.0/babylon.js"></script>
+<script src="js/textures.js?v=70"></script>
+<script src="js/physics.js?v=70"></script>
+<script src="js/room.js?v=70"></script>
+<script src="js/meshkit.js?v=70"></script>
+<script src="js/baked.js?v=70"></script>
+<script src="js/cat.js?v=70"></script>
+<script src="js/human.js?v=70"></script>
+<script src="js/controls.js?v=70"></script>
+<script src="js/camera.js?v=70"></script>
+<script src="js/audio.js?v=70"></script>
+<script src="js/story.js?v=70"></script>
+<script src="js/main.js?v=70"></script>
+</body>
+</html>
