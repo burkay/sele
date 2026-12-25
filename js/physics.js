@@ -124,6 +124,22 @@
   }
   KG.World = World;
 
+  // Kanepe yastığı: yuvarlak kenarlı, eğik duran yumuşak kutu. Çarpışma kutusu yoktur (Sele yanına sokulabilir),
+  // ama kuyruk ve kalça içine girmesin diye derinliği hesaplanır. Ölçüler tools/bake.py `pillow` ile aynı.
+  KG.Pillow = class {
+    constructor(x, y, z, ry) {
+      const c = Math.cos(ry), s = Math.sin(ry), a = Math.cos(0.3), b = Math.sin(0.3);
+      this.x = x; this.y = y; this.z = z;
+      this.u = [-s, 0, c]; this.v = [b * c, a, b * s]; this.n = [a * c, -b, a * s]; // en, boy, kalınlık (n odaya bakar)
+    }
+    // r yarıçaplı kürenin yastığa girme derinliği (0: değmiyor)
+    pen(x, y, z, r) {
+      const dx = x - this.x, dy = y - this.y, dz = z - this.z, d = w => dx * w[0] + dy * w[1] + dz * w[2];
+      const u = Math.abs(d(this.u)) / (0.21 + r), v = Math.abs(d(this.v)) / (0.2 + r); if (u >= 1 || v >= 1) return 0;
+      return Math.max(0, (0.085 + r) * Math.pow((1 - u ** 4) * (1 - v ** 4), 0.42) - Math.abs(d(this.n)));
+    }
+  };
+
   // ---------- Zıplama yayı ----------
   // Gerçek atış hareketi: yatayda sabit hız, düşeyde yerçekimi. Yüksek hedef daha güçlü itiş ve daha uzun uçuş demek.
   const JG = 17;

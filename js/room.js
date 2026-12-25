@@ -481,11 +481,13 @@
     sell('pillow1', 0.28, 0.6, 1.66, 0.38, 0.32, 0.13, M.sofa);
     sell('pillow2', 1.05, 0.6, 1.66, 0.38, 0.32, 0.13, M.sofa);
     sell('pillow3', 1.6, 0.58, 1.62, 0.34, 0.3, 0.13, M.sofa);
+    // Kuyruk ve kalça yastıkların içine girmesin (main.js, cat.js); dönüşler tools/bake.py ile aynı
+    const pillows = [[0.28, 0.6, 1.66, 0.12], [1.05, 0.6, 1.66, -0.1], [1.6, 0.58, 1.62, 0.22]].map(p => new KG.Pillow(SO.cx - p[2] + 0.01, p[1] + 0.035, p[0] + SO.cz, p[3]));
     sbox('throwTop', -0.1, 0.46, 1.1, 0.86, 0.485, 1.74, M.throwW);
     sbox('throwFront', -0.1, 0.12, 1.085, 0.86, 0.485, 1.1, M.throwW);
     // Laptop sağ minderin ucunda (sol tarafta Başak yatıyor)
-    sbox('laptop', 1.5, 0.46, 1.3, 1.82, 0.472, 1.52, M.roseGold);
-    const lid = sbox('laptopLid', 1.5, 0.472, 1.515, 1.82, 0.68, 1.523, M.roseGold); lid.rotation.z = -0.25;
+    sbox('laptop', 1.5, 0.46, 1.195, 1.82, 0.472, 1.415, M.roseGold);
+    const lid = sbox('laptopLid', 1.5, 0.469, 1.435, 1.82, 0.677, 1.443, M.roseGold); lid.rotation.z = 0.25; // menteşeden arkaya yatık, yastığa değmez
     [[-0.05, 1.15], [1.85, 1.15], [-0.05, 1.92], [1.85, 1.92]].forEach(p => scyl('sofaLeg', p[0], 0, p[1], 0.025, 0.1, M.metal));
     scol(-0.24, 0, 1.1, 1.9, 0.47, 1.74, true, 'sofaSeat');
     scol(-0.24, 0, 1.74, 1.9, 0.82, 1.97, true, 'sofaBack');
@@ -764,6 +766,6 @@
     // Blender'da hesaplanmış ışık ve malzemeler (js/baked.js)
     const bk = KG.baked ? KG.applyBaked(scene, M, merged) : null;
 
-    return { baked: bk, boxes: dbgBoxes, mats: M, toy: { pivot: toyPivot, len: 0.26, meshes: [tStr, tBall] }, statics: bk ? bk.statics : merged, pushables, fountain: { x: -2.65, z: 0.55 }, sky, mirror: { mesh: mirror, mat: M.mirror, x: 3.366, z0: -3.91, z1: -2.49 } };
+    return { pillows, baked: bk, boxes: dbgBoxes, mats: M, toy: { pivot: toyPivot, len: 0.26, meshes: [tStr, tBall] }, statics: bk ? bk.statics : merged, pushables, fountain: { x: -2.65, z: 0.55 }, sky, mirror: { mesh: mirror, mat: M.mirror, x: 3.366, z0: -3.91, z1: -2.49 } };
   };
 })();

@@ -59,9 +59,9 @@
   const DEF = {
     m_floor: { t: 'floor', s: 1 / 2.4, k: [1.1, 1.25, 1.64], n: 0.9 } /* daha az turuncu, daha mat meşe */, m_oak: { t: 'oak', s: 1, c: '#ffffff', n: 0.7 },
     m_wall: { n: 0.35, nt: 'plaster', s: 0.9, r: 0.9, c: '#e8e7e2' }, m_walldim: { n: 0.35, nt: 'plaster', s: 0.9, r: 0.9, c: '#c6c5c1' }, m_ceil: { n: 0.25, nt: 'plaster', s: 0.9, r: 0.95, c: '#f3f0ea' },
-    m_sofa: { t: 'linen', s: 2.2, r: 0.95, c: '#cfcac2', n: 1.2 }, m_chaise: { t: 'linen', s: 2.2, r: 0.95, c: '#5d5e63', n: 1.2 }, m_curtain: { t: 'linen', s: 2, r: 0.95, c: '#3c3e43', n: 1 },
-    m_throw: { t: 'boucle', s: 2.4, r: 1, c: '#efe9de', n: 1.3 }, m_knitg: { t: 'boucle', s: 2.4, r: 1, c: '#d3d8bd', n: 1.3 }, m_blue: { t: 'boucle', s: 2.4, r: 1, c: '#7186aa', n: 1.3 },
-    m_rugc: { t: 'carpet', s: 1.6, r: 1, c: '#e4ddd0', n: 1.4 }, m_rugg: { t: 'carpet', s: 1.6, r: 1, c: '#8c8c89', n: 1.4 },
+    m_sofa: { t: 'linen', s: 2.2, r: 0.95, c: '#c4beb4', n: 1.2, sun: 0.4 } /* güneşte bembeyaz yanmasın */, m_chaise: { t: 'linen', s: 2.2, r: 0.95, c: '#5d5e63', n: 1.2 }, m_curtain: { t: 'linen', s: 2, r: 0.95, c: '#3c3e43', n: 1 },
+    m_throw: { t: 'boucle', s: 2.4, r: 1, c: '#efe9de', n: 1.3, sun: 0.5 }, m_knitg: { t: 'boucle', s: 2.4, r: 1, c: '#d3d8bd', n: 1.3 }, m_blue: { t: 'boucle', s: 2.4, r: 1, c: '#7186aa', n: 1.3 },
+    m_rugc: { t: 'carpet', s: 1.6, r: 1, c: '#e4ddd0', n: 1.4, sun: 0.5 }, m_rugg: { t: 'carpet', s: 1.6, r: 1, c: '#8c8c89', n: 1.4 },
     m_plush: { t: 'velvet', s: 2, r: 1, c: '#d6c3a8', n: 1 }, m_pink: { t: 'velvet', s: 2, r: 1, c: '#e59ab5', n: 1 }, m_slipper: { t: 'velvet', s: 2, r: 1, c: '#e8973a', n: 1 }, m_sisal: { t: 'boucle', s: 5, r: 1, c: '#c4a771', n: 1.6 },
     m_frame: { r: 0.35 }, m_black: { r: 0.42, c: '#1a1a1c' }, m_black2: { r: 0.42, c: '#1a1a1c', two: true }, m_metal: { r: 0.3, m: 1, c: '#b9b9ba' }, m_cab: { r: 0.38 }, m_cab2: { r: 0.42 },
     m_sbgrey: { r: 0.55, c: '#8b9096' }, m_screen: { r: 0.09, c: '#050506' }, m_hob: { r: 0.08, c: '#08090a' }, m_spk: { r: 0.4 }, m_woof: { r: 0.7 }, m_card: { r: 0.9 }, m_paper: { r: 0.9 },
@@ -98,7 +98,7 @@
       else if (d.nt) m.bumpTexture = T(d.nt + '_n', false, d.s);
       else if (src && src.diffuseTexture) { m.albedoTexture = src.diffuseTexture; m.albedoColor = BABYLON.Color3.White(); } // tablolar
       if (m.bumpTexture) m.bumpTexture.level = d.n || 1;
-      m.reflectionTexture = env; m.environmentIntensity = L.K * L.env; m.directIntensity = L.K * L.sun / 0.9 * L.patch;
+      m.reflectionTexture = env; m.environmentIntensity = L.K * L.env; m.directIntensity = L.K * L.sun / 0.9 * L.patch * (d.sun || 1);
       m.maxSimultaneousLights = 2; m.backFaceCulling = !d.two && name !== 'm_curtain'; m.twoSidedLighting = !!d.two;
       new LightPlugin(m, lm, 1.6 / L.K);
       pbr[name] = m; return m;
