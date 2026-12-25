@@ -48,7 +48,7 @@
 
   // ---------- Asansör: açılan kapı ve ışıklı kabin (yeri js/baked.js içinde duvardan kesilir) ----------
   KG.createLift = function (scene, world) {
-    const X = 3.6, Z0 = -6.5, Z1 = -5.5, XE = 4.75, H = 2.1, meshes = [];
+    const X = 3.6, ZC = KG.LIFTZ, Z0 = ZC - 0.5, Z1 = ZC + 0.5, XE = 4.75, H = 2.1, meshes = [];
     const mat = (n, w, h, draw) => {
       const m = new BABYLON.StandardMaterial('m_lift' + n, scene); m.disableLighting = true; m.diffuseColor = m.specularColor = BABYLON.Color3.Black();
       m.emissiveTexture = KG.canvasTex(scene, 't_lift' + n, w, h, draw); return m;
@@ -70,11 +70,12 @@
     box('liftFloor', X - 0.001, -0.04, Z0, XE, 0.004, Z1, floor); box('liftCeil', X + 0.04, H, Z0, XE, H + 0.04, Z1, ceil);
     box('liftJamb', 3.555, 0, Z0 - 0.006, X + 0.04, H, Z0 + 0.012, jamb); box('liftJamb', 3.555, 0, Z1 - 0.012, X + 0.04, H, Z1 + 0.006, jamb); box('liftJamb', 3.555, H - 0.012, Z0, X + 0.04, H + 0.006, Z1, jamb);
     box('liftRail', XE - 0.05, 0.86, Z0 + 0.1, XE - 0.025, 0.9, Z1 - 0.1, door); box('liftPanel', 3.95, 1.0, Z1 - 0.012, 4.13, 1.45, Z1, panel);
-    const L = box('liftDoorL', X + 0.012, 0.004, Z0, X + 0.03, H - 0.01, -6.002, door), R = box('liftDoorR', X + 0.012, 0.004, -5.998, X + 0.03, H - 0.01, Z1, door), zl = L.position.z, zr = R.position.z;
-    const seam = box('liftSeam', X + 0.031, 0, -6.006, X + 0.036, H, -5.994, jamb); // kapılar kapalıyken aradan ışık sızmasın
+    const L = box('liftDoorL', X + 0.012, 0.004, Z0, X + 0.03, H - 0.01, ZC - 0.002, door), R = box('liftDoorR', X + 0.012, 0.004, ZC + 0.002, X + 0.03, H - 0.01, Z1, door), zl = L.position.z, zr = R.position.z;
+    const seam = box('liftSeam', X + 0.031, 0, ZC - 0.006, X + 0.036, H, ZC + 0.006, jamb); // kapılar kapalıyken aradan ışık sızmasın
+    box('liftSill', X - 0.05, 0, Z0, X + 0.04, 0.005, Z1, jamb);
     // Kapı üstündeki kat göstergesi
     const dt = new BABYLON.DynamicTexture('t_liftNo', { width: 128, height: 64 }, scene, true), dm = new BABYLON.StandardMaterial('m_liftNo', scene); dm.disableLighting = true; dm.emissiveTexture = dt; dm.diffuseColor = dm.specularColor = BABYLON.Color3.Black();
-    const no = BABYLON.MeshBuilder.CreatePlane('liftNo', { width: 0.2, height: 0.1 }, scene); no.position.set(3.592, 2.28, -6); no.rotation.y = Math.PI / 2; add(no, dm);
+    const no = BABYLON.MeshBuilder.CreatePlane('liftNo', { width: 0.2, height: 0.1 }, scene); no.position.set(3.592, 2.28, ZC); no.rotation.y = Math.PI / 2; add(no, dm);
     let shown = '', open = 0, want = 0;
     function floorNo(s) { if (s === shown) return; shown = s; const c = dt.getContext(); c.fillStyle = '#17181a'; c.fillRect(0, 0, 128, 64); c.fillStyle = '#ff9a3c'; c.font = 'bold 46px sans-serif'; c.textAlign = 'center'; c.fillText(s, 64, 49); dt.update(true); }
     floorNo('4');
@@ -114,6 +115,7 @@
 
     // Sahne: { t, len, shots: [[süre, başta(), kamera(u, t)]] }; oynarken oyuncu Sele'yi yönetemez
     let scn = null, pend = 0;
+    const ZC = KG.LIFTZ;
     const say = s => { $('cineText').textContent = s || ''; };
     const cam = (p, q, t) => { rig.cam.position.copyFrom(p); rig.cam.setTarget(q || t); };
     function play(shots, done) { scn = { i: -1, t: 0, shots, done }; document.body.classList.add('cine'); }
@@ -132,7 +134,7 @@
         [4.6, () => { say('Başak: "Bugün evin altını üstüne getirdin Sele. Aferin sana!"'); basak.pet(0.1); },
           u => { const h = H(), a = 0.5 - 0.35 * ease(u); cam(V(h.x + 1.25 - 0.45 * u, h.y + 0.18, h.z + a), V(h.x, h.y + 0.02 - 0.05 * (1 - u), h.z)); }],
         [4.4, () => { say('Ding! Koridordan bir ses geldi…'); KG.Audio.ding(); openLift(); },
-          u => cam(V(2.35 + 0.25 * u, 0.75 + 0.1 * u, -4.75 - 0.35 * u), V(3.6, 0.95, -6.05))],
+          u => cam(V(2.35 + 0.25 * u, 0.75 + 0.1 * u, ZC + 1.25 - 0.35 * u), V(3.6, 0.95, ZC - 0.05))],
         [2.6, () => { say('Asansör açık, seni bekliyor.'); cat.meowT = KG.Audio.meow() + 0.08; },
           u => { const s = Math.sin(cat.yaw), c = Math.cos(cat.yaw); cam(V(cat.pos.x + s * 0.75 + c * 0.25, cat.pos.y + 0.34, cat.pos.z + c * 0.75 - s * 0.25), V(cat.pos.x, cat.pos.y + 0.24, cat.pos.z)); }],
       ], () => { lift.set(1, true); addLiftTask(); rig.yaw = cat.yaw; toast('Yeni görev: koridordaki asansöre bin 🛗', 4); });
@@ -142,9 +144,9 @@
     function ride() {
       const x0 = cat.pos.x, z0 = cat.pos.z, yaw0 = cat.yaw; cat.vx = cat.vz = 0;
       play([
-        [2.2, () => say(''), u => { const k = ease(sat(u * 1.6)); cat.pos.x = x0 + (4.2 - x0) * k; cat.pos.z = z0 + (-6 - z0) * k; cat.yaw = yaw0 + KG.angDiff(-Math.PI / 2, yaw0) * k; cam(V(2.45, 0.6, -6.0 + 0.25 * (1 - u)), V(4.1, 0.42, -6)); }],
-        [2.4, () => { cat.meowT = KG.Audio.meow() + 0.08; say('Sele: Miyav!'); }, (u, t) => { if (t > 0.7) lift.set(0); cam(V(2.45, 0.6 + 0.25 * u, -6), V(4.1, 0.42 + 0.35 * u, -6)); }],
-        [3.4, () => { say(''); KG.Audio.ding(); }, u => { lift.floorNo(['4', '3', '2', '1', 'Z'][Math.min(4, Math.floor(u * 5.5))]); cam(V(2.45 - 0.2 * u, 0.85 + 0.7 * ease(sat(u * 1.6)), -6), V(3.6, 0.77 + 1.35 * ease(sat(u * 1.6)), -6)); $('fade').style.opacity = sat((u - 0.7) / 0.3); }],
+        [2.2, () => say(''), u => { const k = ease(sat(u * 1.6)); cat.pos.x = x0 + (4.2 - x0) * k; cat.pos.z = z0 + (ZC - z0) * k; cat.yaw = yaw0 + KG.angDiff(-Math.PI / 2, yaw0) * k; cam(V(2.45, 0.6, ZC + 0.25 * (1 - u)), V(4.1, 0.42, ZC)); }],
+        [2.4, () => { cat.meowT = KG.Audio.meow() + 0.08; say('Sele: Miyav!'); }, (u, t) => { if (t > 0.7) lift.set(0); cam(V(2.45, 0.6 + 0.25 * u, ZC), V(4.1, 0.42 + 0.35 * u, ZC)); }],
+        [3.4, () => { say(''); KG.Audio.ding(); }, u => { lift.floorNo(['4', '3', '2', '1', 'Z'][Math.min(4, Math.floor(u * 5.5))]); cam(V(2.45 - 0.2 * u, 0.85 + 0.7 * ease(sat(u * 1.6)), ZC), V(3.6, 0.77 + 1.35 * ease(sat(u * 1.6)), ZC)); $('fade').style.opacity = sat((u - 0.7) / 0.3); }],
       ], endCard);
       scn.noSkip = true;
     }
@@ -157,7 +159,7 @@
     let ended = false, sure = 0;
     $('endStay').addEventListener('click', () => {
       $('end').classList.add('hidden'); ended = false; $('fade').style.opacity = 0; lift.floorNo('4'); lift.set(1, true); lift.update(0);
-      cat.pos.set(2.75, 0, -6); cat.yaw = -Math.PI / 2; rig.yaw = -Math.PI / 2; rig.target = null; cat.idle = 0;
+      cat.pos.set(2.75, 0, ZC); cat.yaw = -Math.PI / 2; rig.yaw = -Math.PI / 2; rig.target = null; cat.idle = 0;
     });
     $('endAgain').addEventListener('click', () => {
       const b = $('endAgain'); if (!sure) { sure = 1; b.textContent = 'Emin misin? Yine bas'; setTimeout(() => { sure = 0; b.textContent = 'Baştan başla'; }, 3500); return; }

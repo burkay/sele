@@ -16,6 +16,7 @@
       folds: tex('t_folds', 256, 16, D.folds),
       zebra: tex('t_zebra', 16, 256, D.zebra, { alpha: true }),
       view: tex('t_view', 2048, 1024, D.view),
+      viewFloor: tex('t_viewFloor', 1024, 1024, D.viewFloor),
       palm: tex('t_palm', 256, 384, D.palm),
       agave: tex('t_agave', 256, 320, D.agave),
       sea: tex('t_sea', 256, 320, D.sea),
@@ -332,7 +333,7 @@
       reg(polyMesh('corrFloor', [[[X0, Z0], [X1, Z0], [X1, -4.0], [X0, -4.0]]], 0, false, M.xCarpet, 1), N);
       world.addSeg(X0, Z1, X0, Z0); world.addSeg(X0, Z0, X1, Z0);
       // Sağ duvar: asansörün kapı boşluğu ve kabini (görüntüsü js/story.js). Kapı kapalıyken `liftGate` çizgisi yolu keser.
-      const A0 = -6.5, A1 = -5.5, AX = 4.75;
+      const A0 = KG.LIFTZ - 0.5, A1 = KG.LIFTZ + 0.5, AX = 4.75;
       world.addSeg(X1, Z0, X1, A0); world.addSeg(X1, A0, AX, A0); world.addSeg(AX, A0, AX, A1); world.addSeg(AX, A1, X1, A1); world.addSeg(X1, A1, X1, Z1);
       world.addSeg(X1, A0, X1, A1); world.liftGate = world.segs[world.segs.length - 1];
       // Daire duvarının koridor yüzü ve kapı aralığının yanakları (çizgiler tek yönlü: içerisi solda kalır).
@@ -354,7 +355,8 @@
       // Tavan: aydınlatma panelleri ve çıkış tabelası
       [-5.6, -8.0, -10.4, -12.8].forEach(z => box('cLight', 2.5, CH - 0.012, z - 0.3, 3.1, CH, z + 0.3, M.xLight, N));
       box('exitSign', 2.6, CH - 0.15, -5.02, 3.0, CH - 0.03, -4.99, M.xExit, N);
-      // Sağ duvar (+x): yangın butonu, mermer eşikli asansör, komşu kapısı
+      // Kapıdan çıkınca sol duvar (+x): elektrik odası, yangın alarmı, yangın merdiveni kapısı, asansör. Görünen hâlleri js/corridor.js
+      // ve js/story.js içinde; aşağıdaki kutular hazır ışığın hesaplandığı eski yerleşimdir (js/baked.js `DROP` bir kısmını siler).
       box('fireBtn', X1 - 0.03, 1.25, -4.95, X1, 1.37, -4.83, M.xRed, N);
       box('liftSill', X1 - 0.3, 0, -6.6, X1, 0.006, -5.4, M.xMarble, N);
       box('liftFrame', X1 - 0.04, 0, -6.6, X1, 2.2, -5.4, M.xWhite, N);
@@ -655,13 +657,18 @@
     }
 
     // ---------- Manzara: dairenin etrafında büyük bir silindir ----------
-    const sky = BABYLON.MeshBuilder.CreateCylinder('view', { diameter: 90, height: 120, tessellation: 48, cap: BABYLON.Mesh.NO_CAP, sideOrientation: BABYLON.Mesh.BACKSIDE }, scene);
-    sky.position.set(0.5, 10, 0);
+    // Şehir js/city.js içinde çizilir; silindirin ölçüleri KG.SKY'da, altını bir disk kapatır (camdan aşağı bakınca)
+    const K = KG.SKY, rows = [[K.Y0, 0], [K.YM, K.VK], [K.Y1, 1]];
+    const sky = BABYLON.MeshBuilder.CreateRibbon('view', { sideOrientation: BABYLON.Mesh.DOUBLESIDE, updatable: false,
+      pathArray: rows.map(q => Array.from({ length: 65 }, (_, i) => new BABYLON.Vector3(Math.cos(i / 32 * Math.PI) * K.R, q[0], -Math.sin(i / 32 * Math.PI) * K.R))),
+      uvs: rows.flatMap(q => Array.from({ length: 65 }, (_, i) => new BABYLON.Vector2(i / 32, q[1]))) }, scene);
+    const under = BABYLON.MeshBuilder.CreateGround('viewFloor', { width: K.R * 2, height: K.R * 2 }, scene); under.position.y = K.Y0;
     // Dışarısı içeriden çok daha parlak: hafif patlasın
-    const sm = new BABYLON.PBRMaterial('m_view', scene);
-    sm.unlit = true; T.view.gammaSpace = true; sm.albedoTexture = T.view; T.view.uScale = 2;
-    sm.albedoColor = new BABYLON.Color3(1, 1, 1).scale(KG.LOOK ? KG.LOOK.view : 1);
-    sky.material = sm; sky.isPickable = false;
+    for (const [m, t] of [[sky, T.view], [under, T.viewFloor]]) {
+      const sm = new BABYLON.PBRMaterial('m_view', scene);
+      sm.unlit = true; t.gammaSpace = true; sm.albedoTexture = t; sm.albedoColor = new BABYLON.Color3(1, 1, 1).scale(KG.LOOK ? KG.LOOK.view : 1);
+      m.material = sm; m.isPickable = false; m.freezeWorldMatrix();
+    }
 
     // ---------- Devrilebilen eşyalar ----------
     const pushables = [];
