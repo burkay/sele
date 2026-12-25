@@ -132,7 +132,7 @@
     // ---------- Kollar ----------
     const armRings = (a, b, list) => list.map(e => ({ p: mix(a, b, e[0]), rx: e[1], ry: e[1] }));
     const UP = [[-0.12, 0.046], [0, 0.06], [0.3, 0.051], [0.7, 0.044], [1, 0.038]], FORE = [[0, 0.036], [0.2, 0.038], [0.6, 0.031], [1, 0.025]];
-    // El: yerel +z parmak yönü, +y elin sırtı. curl: parmakların kıvrımı.
+    // El: yerel +z parmak yönü, +y elin sırtı. Elin sırtına bakınca başparmak sol elde +x, sağ elde -x tarafında (sgn: sol 1, sağ -1). curl: parmakların kıvrımı.
     function hand(k, curl, sgn) {
       k.blob(d => [d.x * 0.04, d.y * 0.014, 0.045 + d.z * 0.05], { seg: 12, rows: 8 });
       const fx = [-0.027, -0.009, 0.009, 0.027], fl = [0.058, 0.07, 0.074, 0.064];
@@ -167,7 +167,7 @@
     build(k => k.loft([{ p: add(Rs, [0, 0.004, 0.1]), rx: 0.048, ry: 0.048 }, { p: add(Rs, [0, 0.004, 0.045]), rx: 0.055, ry: 0.055 }, { p: add(Rs, [0.004, -0.004, 0.004]), rx: 0.056, ry: 0.056 },
       ...armRings(Rs, Re, [[0.18, 0.053], ...UP.slice(2)])], { seg: 16, sub: 3 }), 'basakArmR', M.skin);
     const rf = nrm([0.85, 0.35, -0.25]);
-    const rEl = forearm('basakRE', Re, Rw, rf, [0, -0.5, -0.86], 1.0, 1);
+    const rEl = forearm('basakRE', Re, Rw, rf, [0, -0.5, -0.86], 1.0, -1);
     // Sol kol omuzdan avuca tek parça ve kemikli (dirsekte, bilekte ek yeri görünmesin), parmaklar ayrı düğümlerde.
     // Düğümler: omuz (lSh), dirsek (lEl), ön kolun bileğe yakın ucu (lTw: elin dönüşü ön kol boyunca dağılır), bilek (lHd)
     const basis = (dir, up) => { // +z = dir, +y = up'a en yakın dik yön
@@ -197,14 +197,14 @@
       const n = node('basakLFinger', lHd, o), e = rings[rings.length - 1], b = rings[rings.length - 2], l = Math.hypot(e.p[0] - b.p[0], e.p[1] - b.p[1], e.p[2] - b.p[2]);
       const tip = (d, q) => ({ p: [0, 1, 2].map(i => e.p[i] + (e.p[i] - b.p[i]) / l * e.rx * d), rx: e.rx * q, ry: e.rx * q }); // yuvarlak parmak ucu
       build(k => k.loft([...rings, tip(0.5, 0.86), tip(0.85, 0.52), tip(1, 0.1)], { seg: 10, sub: 2 }), 'basakLFingerM', M.skin, n);
-      fingers.push({ n, o, pts: rings.filter(q => q.p[2] > 0.005 && q.ry > 0.005).map(q => ({ p: q.p, r: q.ry })) });
+      fingers.push({ n, o, open: fingers.length < 4 ? -0.45 : -0.15, pts: rings.filter(q => q.p[2] > 0.005 && q.ry > 0.005).map(q => ({ p: q.p, r: q.ry })) });
     };
-    [[0.027, 0.058], [0.009, 0.07], [-0.009, 0.074], [-0.027, 0.064]].forEach(([x, len]) => {
-      const L = len / 3, rings = [{ p: [0, -0.002, -0.026], rx: 0.004, ry: 0.004 }, { p: [0, -0.001, -0.013], rx: 0.0078, ry: 0.0078 }, { p: [0, 0, 0], rx: 0.0086, ry: 0.0086 }]; let y = 0, z = 0, a = 0.17;
+    [[-0.027, 0.058], [-0.009, 0.07], [0.009, 0.074], [0.027, 0.064]].forEach(([x, len]) => {
+      const L = len / 3, rings = [{ p: [0, -0.005, -0.012], rx: 0.004, ry: 0.004 }, { p: [0, -0.0015, -0.005], rx: 0.0078, ry: 0.0072 }, { p: [0, -0.0005, 0.003], rx: 0.0086, ry: 0.0083 }]; let y = 0, z = 0, a = 0.17;
       for (let j = 0; j < 3; j++) { y -= Math.sin(a) * L; z += Math.cos(a) * L; rings.push({ p: [0, y, z], rx: 0.008 - j * 0.0008, ry: 0.008 - j * 0.0008 }); a += 0.28; }
       finger([x, 0, 0.088], rings);
     });
-    finger([-0.029, -0.004, 0.03], [{ p: [0.014, 0.001, -0.022], rx: 0.006, ry: 0.006 }, { p: [0, 0, 0], rx: 0.011, ry: 0.011 }, { p: [-0.02, -0.009, 0.032], rx: 0.0095, ry: 0.0095 }, { p: [-0.02, -0.02, 0.062], rx: 0.008, ry: 0.008 }]);
+    finger([0.029, -0.004, 0.03], [{ p: [-0.014, 0.001, -0.022], rx: 0.006, ry: 0.006 }, { p: [0, 0, 0], rx: 0.011, ry: 0.011 }, { p: [0.02, -0.009, 0.032], rx: 0.0095, ry: 0.0095 }, { p: [0.02, -0.02, 0.062], rx: 0.008, ry: 0.008 }]);
 
     // İnci bileklik: kadehi tutan bilekte
     {
@@ -220,13 +220,15 @@
     }
 
     // Şarap kadehi (roze): sağ elin içinde, dik durur
-    const gp = [Rw[0] + rf[0] * 0.055, Rw[1] + rf[1] * 0.055 - 0.05, Rw[2] + rf[2] * 0.055 + 0.02];
+    // Sap avucun önünden, parmaklarla başparmağın arasından geçer; gövdesi başparmağın üstünde kalır
+    const gz = V(...rf), gy = V(0, -0.5, -0.86); gy.subtractInPlace(gz.scale(BABYLON.Vector3.Dot(gy, gz))).normalize();
+    const gp = [0, 1, 2].map(i => Rw[i] + [gz.x, gz.y, gz.z][i] * 0.082 - [gy.x, gy.y, gy.z][i] * 0.026); gp[1] -= 0.062; // ayağı elin altında kalsın
     const lathe = (name, pts, material) => {
       const m = BABYLON.MeshBuilder.CreateLathe(name, { shape: pts.map(p => V(p[0], p[1], 0)), tessellation: 22, sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene);
       m.position.set(gp[0], gp[1], gp[2]); m.material = material; m.isPickable = false; m.setParent(rEl); meshes.push(m); return m;
     };
-    lathe('basakGlass', [[0.034, 0], [0.033, 0.003], [0.006, 0.008], [0.004, 0.02], [0.004, 0.085], [0.012, 0.095], [0.036, 0.12], [0.044, 0.155], [0.041, 0.19], [0.034, 0.215]], M.glass);
-    lathe('basakWine', [[0, 0.097], [0.011, 0.097], [0.034, 0.12], [0.04, 0.138], [0, 0.138]], M.wine);
+    lathe('basakGlass', [[0.034, 0], [0.033, 0.003], [0.006, 0.008], [0.004, 0.02], [0.004, 0.102], [0.012, 0.112], [0.036, 0.137], [0.044, 0.172], [0.041, 0.207], [0.034, 0.232]], M.glass);
+    lathe('basakWine', [[0, 0.114], [0.011, 0.114], [0.034, 0.137], [0.04, 0.155], [0, 0.155]], M.wine);
 
     // ---------- Kafa (boyun üstündeki düğümde; yerel +z yüzün baktığı yön, +x onun sağı) ----------
     const Np = [nb[0] - 0.02, nb[1] + 0.066, nb[2]];
@@ -508,7 +510,7 @@
     }
     // Parmak yüzeye değene kadar kapanır, içine girmez
     function fingerAngle(f) {
-      let lo = -0.45, hi = 0.75;
+      let lo = f.open, hi = 0.75;
       for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (f.pts.every(q => { const p = handPoint(f.o, q.p, m); return Math.min(skinDist(p), earDist(p)) > q.r * 0.8; })) lo = m; else hi = m; }
       return lo;
     }
@@ -550,14 +552,17 @@
         const d = W.subtract(SH), l = d.length(); if (l > REACH + SHIFT) W.copyFrom(SH.add(d.scale((REACH + SHIFT) / l)));
         lHd.position.copyFrom(W); let m = 0;
         for (const q of PALMPT) m = Math.min(m, skinDist(handPoint([0, 0, 0], q, 0)));
-        for (const f of fingers) for (const q of f.pts) m = Math.min(m, skinDist(handPoint(f.o, q.p, -0.4)) - q.r);
+        for (const f of fingers) for (const q of f.pts) m = Math.min(m, skinDist(handPoint(f.o, q.p, f.open + 0.05)) - q.r);
         if (m > -0.001) break;
         W.addInPlace(handN.scale(-m * w));
       }
       const mv = W.subtract(lastW), ml = mv.length(), mm = 2 * dt; if (ml > mm) W.copyFrom(lastW.add(mv.scale(mm / ml))); // el en çok 2 m/sn
       lastW.copyFrom(W);
       poseArm(W, V3.Lerp(UPV, handN, w), w);
-      fingers.forEach(f => { f.n.rotation.x = low ? 0 : fingerAngle(f) * w; });
+      const an = fingers.map(f => low ? 0 : fingerAngle(f));
+      for (let i = 1; i < 4; i++) an[i] = Math.min(an[i], an[i - 1] + 0.2); // yan yana parmaklar birbirinden kopmasın
+      for (let i = 2; i >= 0; i--) an[i] = Math.min(an[i], an[i + 1] + 0.2);
+      fingers.forEach((f, i) => { f.n.rotation.x = an[i] * w; });
     }
     petArm(0, false);
 
