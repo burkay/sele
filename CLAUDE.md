@@ -124,6 +124,7 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
 - Işık sayısı en fazla 4 (StandardMaterial sınırı). Yeni ışık yerine mevcutları ayarla.
 - iOS: ses yalnızca dokunmayla başlar ("Başla" butonu).
 - Tam ekran: Android'de Fullscreen API (Başla'ya basınca + ⛶). iPhone'da API yok; `manifest.webmanifest` (display: fullscreen) + ana ekrana ekleme. iPhone Safari'de ⛶ butonu `#iosFull` rehberini açar.
+- WebGL açılamazsa `main.js` iki hafif ayarla yeni tuvalde yeniden dener, olmazsa ne yapılacağını yazar (`e.webgl`). Sayfa kapanırken WebGL bağlamı bırakılır (`pagehide`).
 - Uygulama simgeleri `icons/` (PIL ile çizildi: amber gözlü siyah kedi yüzü).
 - Dikey ekranda "Telefonu yan çevir" uyarısı CSS ile gösterilir.
 - iOS Safari `user-scalable=no`'yu yok sayar: yakınlaştırma `* { touch-action: none }` + `controls.js` içindeki gesture/çift dokunma engelleriyle kapatılır. Bunları kaldırma; hızlı Zıpla basışları sayfayı büyütüp butonları ekran dışına itiyordu.

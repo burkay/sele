@@ -2,11 +2,20 @@
 window.KG.start = function () {
   const KG = window.KG;
   const $ = id => document.getElementById(id);
-  const canvas = $('game');
+  let canvas = $('game');
   const isTouch = matchMedia('(pointer: coarse)').matches;
   if (isTouch) document.body.classList.add('touch');
 
-  const engine = new BABYLON.Engine(canvas, true, { stencil: true, powerPreference: 'high-performance' }, false);
+  // WebGL açılamazsa daha hafif ayarlarla yeniden dener (başarısız tuval yeniden kullanılmaz); hiç açılmazsa KG.noWebGL
+  let engine = null;
+  for (const [aa, opt] of [[true, { stencil: true, powerPreference: 'high-performance' }], [false, { stencil: true, powerPreference: 'default' }], [false, { powerPreference: 'low-power', disableWebGL2Support: true }]]) {
+    try { engine = new BABYLON.Engine(canvas, aa, opt, false); break; }
+    catch (e) { console.warn('WebGL denemesi:', e.message); const c = canvas.cloneNode(false); canvas.replaceWith(c); canvas = c; }
+  }
+  if (!engine) { const e = new Error('WebGL açılamadı'); e.webgl = true; throw e; }
+  // Sayfa kapanırken ekran kartı belleği hemen bırakılsın; geri tuşuyla dönülürse oyun baştan yüklenir
+  window.addEventListener('pagehide', () => { engine.stopRenderLoop(); const x = engine._gl && engine._gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
   const scene = new BABYLON.Scene(engine);
   scene.clearColor = new BABYLON.Color4(0.81, 0.835, 0.85, 1);
   scene.skipPointerMovePicking = true;
@@ -457,5 +466,10 @@ window.KG.start = function () {
   window.KG.loadBaked(p => { el.textContent = 'Yükleniyor… %' + Math.round(p * 100); })
     .then(() => { el.textContent = 'Hazırlanıyor…'; return new Promise(r => setTimeout(r, 30)); })
     .then(() => window.KG.start())
-    .catch(e => { el.classList.remove('hidden'); el.textContent = 'Hata: ' + e.message; console.error(e); });
+    .catch(e => {
+      console.error(e); el.classList.remove('hidden');
+      if (!e.webgl) { el.textContent = 'Hata: ' + e.message; return; }
+      el.style.whiteSpace = 'pre-line'; el.style.lineHeight = '1.6';
+      el.textContent = 'Tarayıcı 3B grafiği (WebGL) açamadı.\n\n1. Tarayıcıyı tamamen kapatıp yeniden aç.\n2. Tarayıcı ayarlarında "donanım/grafik hızlandırma" açık olsun.\n3. Olmazsa başka bir tarayıcıyla dene.';
+    });
 })();
