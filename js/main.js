@@ -260,6 +260,23 @@ window.KG.start = function () {
     $('iosFullClose').addEventListener('click', () => $('iosFull').classList.add('hidden'));
   } else if (!canFull) $('btnFull').style.display = 'none';
 
+  // Kuyruğun girebileceği engeller: kanepe yastıkları ve Sele'nin bastığı yüzeyden yüksek kutular
+  const inSolid = (x, y, z, r) => {
+    let v = 0; for (const p of apt.pillows) v = Math.max(v, p.pen(x, y, z, r));
+    for (const b of world.boxes) if (b.maxY > cat.pos.y + 0.03 && y - r < b.maxY && y + r > b.minY && x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ)
+      v = Math.max(v, Math.min(b.maxY - y, y - b.minY, x - b.minX, b.maxX - x, z - b.minZ, b.maxZ - z) + r);
+    return v;
+  };
+  // Kanepede kalça ve omuz yastığa gömülmesin: Sele yavaşça öne kayar
+  function pillowPush(dt) {
+    if (!cat.grounded || cat.jump || cat.pos.y < 0.4 || cat.pos.y > 0.75) return;
+    const s = Math.sin(cat.yaw), c = Math.cos(cat.yaw);
+    for (const p of apt.pillows) for (const l of [-0.17, -0.06, 0.09]) {
+      const v = p.pen(cat.pos.x + s * l, cat.pos.y + 0.12, cat.pos.z + c * l, 0.07); if (v < 1e-3) continue;
+      const m = Math.min(v, dt * 0.6), x = cat.pos.x + p.n[0] * m, z = cat.pos.z + p.n[2] * m;
+      if (Math.abs(world.groundAt(x, z, 0.03, cat.pos.y, 0.03) - cat.pos.y) < 0.03) { cat.pos.x = x; cat.pos.z = z; }
+    }
+  }
   const catSpine = ['hips', 'sp1', 'sp2', 'neck', 'head', 'thighL', 'shinL', 'thighR', 'shinR', 'upL', 'foreL', 'upR', 'foreR'].map(n => catVis.J[n].node); // Başak'ın eli bu çizgiyi izler
   let started = false;
   $('btnStart').addEventListener('click', () => {
@@ -283,6 +300,7 @@ window.KG.start = function () {
     if (!started) { input.mx = input.my = 0; input.jump = input.swat = input.meow = false; }
 
     cat.update(dt, input, rig.yaw);
+    pillowPush(dt);
     for (const e of cat.events) {
       if (e === 'meow') {
         // Başak'ın yanında selamlama ("mrrp"), başka yerde rastgele normal / kısa / uzun miyav
@@ -362,7 +380,7 @@ window.KG.start = function () {
       speed: cat.speed, airborne: !!cat.jump || !cat.grounded, idle: cat.idle,
       swatT: cat.swatT, meowT: cat.meowT, drinkT: cat.drinkT, land: cat.land,
       crouch: cat.crouch, climb: cat.climb, ledge: cat.ledge, acc: cat.acc, steer: cat.steer, w: cat.w, stepOff: cat.stepOff,
-      ground: (x, z) => world.pawAt(x, z, cat.pos.y, 0.13), dbg: KG.catDbg,
+      ground: (x, z) => world.pawAt(x, z, cat.pos.y, 0.13), dbg: KG.catDbg, solid: inSolid,
       // Sele'nin yanında (sd: +1 sağ, -1 sol) devrilecek düz ve boş yer var mı?
       free: sd => { for (const d of [0.12, 0.27]) for (const f of [-0.18, 0, 0.2]) {
         const x = cat.pos.x + Math.cos(cat.yaw) * sd * d + Math.sin(cat.yaw) * f, z = cat.pos.z - Math.sin(cat.yaw) * sd * d + Math.cos(cat.yaw) * f, q = { x, z };

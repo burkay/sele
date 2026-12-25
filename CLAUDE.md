@@ -89,6 +89,8 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
 - Kürk parıltısı `specularTexture` ile tel tel verilir (`D.furGloss`; `cat.js` `gloss(...)`, ortalama 0.28 taban, 0.20 tüy katmanı). Düz `specularColor` kürkü plastik gösteriyordu. StandardMaterial'da doku varsa `specularColor` yok sayılır: gücü dokunun içinde ayarla.
 - Pencere önü yanmasın: `KG.LOOK` (`js/baked.js`) `knee`/`press` hazır ışığın parlak ucunu bastırır, `patch` güneş lekesinin gücüdür.
 - Güneş sızması: duvar dibinde ince beyaz çizgi görürsen gölge haritasının kenar payındandır; duvarın dışına `sunStop` kutusu ekle (`main.js`), ışığı yeniden hesaplamak gerekmez.
+- Açık renk kumaşlar güneşte bembeyaz yanmasın: `DEF` içinde malzeme başına `sun` (güneş gücü çarpanı).
+- Kuyruk ve kalça kanepe yastıklarına girmez: `KG.Pillow` (`physics.js`) yastık biçimini bilir; `cat.js` `tailClear` kuyruğu boş yana kıvırır, `main.js` `pillowPush` Sele'yi öne kaydırır. Yastığı taşırsan `room.js` `pillows` ve `tools/bake.py` birlikte değişir.
 - Oda renkleri: parke daha az turuncu (`DEF.m_floor.k`), duvar nötr beyaz, TV ünitesi kapakları beton grisi. Renk ve pürüz için ışığı yeniden hesaplamak gerekmez; geometri için gerekir.
 - Işık hesaplama araçları bu bilgisayarda `bake/.venv` içinde kurulu (uv ile Python 3.13 + bpy 5.3; kullanıcı onayıyla, 2026-12-25). Çalıştırma: `bake/.venv/Scripts/python.exe tools/...`, önce `export PYTHONIOENCODING=utf-8` (yoksa Türkçe çıktıda hata verir). Babylon dosyası `bake/babylon.js`. `geo` 6 sn; 16 çekirdekte `bake 256` birkaç dakika. Sıra: `tools/README.md`.
 - Yerleşim: referanstan hangi duvar olduğunu tahmin etme; emin değilsen üstten plan çizip kullanıcıya sor.

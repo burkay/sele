@@ -405,7 +405,7 @@
     }
     // Küçük ileri kinematik: gövde halkaları yere değecek yüksekliği ve eğimi bulmak için
     const mT = new BABYLON.Matrix(), qT = new BABYLON.Quaternion(), one = BABYLON.Vector3.One(), MX = {};
-    for (const n of ['hips', 'sp1', 'sp2', 'neck', 'head']) MX[n] = new BABYLON.Matrix();
+    for (const n of ['hips', 'sp1', 'sp2', 'neck', 'head', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7']) MX[n] = new BABYLON.Matrix();
     function fk(n, parent) {
       const d = J[n].node; BABYLON.Quaternion.RotationYawPitchRollToRef(d.rotation.y, d.rotation.x, d.rotation.z, qT);
       BABYLON.Matrix.ComposeToRef(one, qT, d.position, mT); if (parent) mT.multiplyToRef(MX[parent], MX[n]); else MX[n].copyFrom(mT);
@@ -491,6 +491,40 @@
         q(tail[i], nt - th, i ? sw : -cv * 0.5, h); th = nt; ty += TL * Math.sin(th);
       }
       A.scaling.x = 1 + 0.035 * br; // sırtüstü karın nefesi daha belirgin
+    }
+
+    // Kuyruk yastığa ya da mobilyaya girecekse bütünüyle boş tarafa kıvrılır, gerekirse kalkar.
+    // solid(x, y, z, r): dünya noktasındaki r yarıçaplı kürenin girme derinliği (main.js)
+    const TW = [0.55, 0.4, 0.32, 0.26, 0.2, 0.16, 0.12, 0.1], TY = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6], TP = [0, 0.3, 0.6, 1, 1.4], tb0 = TW.map(() => [0, 0]);
+    let tbY = 0, tbP = 0, tbVY = 0, tbVP = 0, tgY = 0, tgP = 0, tbT = 0;
+    function tailBend(y, p) {
+      const a = roll.h * roll.s * rollW, c = Math.cos(a), s = Math.sin(a);
+      for (let i = 0; i < NT; i++) { tail[i].rotation.x = tb0[i][0] + TW[i] * (p * c + y * s); tail[i].rotation.y = tb0[i][1] + TW[i] * (y * c - p * s); }
+    }
+    function tailPen(solid) {
+      const cy = Math.cos(root.rotation.y), sy = Math.sin(root.rotation.y); let v = 0; fk('hips');
+      for (let i = 0; i < NT; i++) {
+        fk('t' + i, i ? 't' + (i - 1) : 'hips'); const m = MX['t' + i].m;
+        for (const l of [0.5, 1]) {
+          const z0 = -TL * l, x = m[8] * z0 + m[12], y = m[9] * z0 + m[13], z = m[10] * z0 + m[14];
+          v += solid(root.position.x + x * cy + z * sy, root.position.y + y, root.position.z - x * sy + z * cy, 0.024);
+        }
+      }
+      return v;
+    }
+    function tailClear(dt, solid) {
+      for (let i = 0; i < NT; i++) { tb0[i][0] = tail[i].rotation.x; tb0[i][1] = tail[i].rotation.y; }
+      if ((tbT -= dt) <= 0) { // saniyede 8 kez yön seçer, aradaki karelerde yumuşak gider
+        tbT = 0.125; let best = 1e9, by = 0, bp = 0; tailBend(0, 0);
+        const free = tailPen(solid) < 1e-3; if (free) { tgY = tgP = 0; }
+        else for (const y of TY) for (const p of TP) {
+          tailBend(y, p); const c = tailPen(solid) * 12 + Math.abs(y) * 0.05 + p * 0.09 + (Math.abs(y - tgY) + Math.abs(p - tgP)) * 0.03;
+          if (c < best) { best = c; by = y; bp = p; }
+        }
+        if (!free) { tgY = by; tgP = bp; }
+      }
+      const h = Math.min(dt, 0.033); // sönümlü yay: ani savrulma olmaz
+      tbVY += ((tgY - tbY) * 49 - tbVY * 14) * h; tbY += tbVY * h; tbVP += ((tgP - tbP) * 49 - tbVP * 14) * h; tbP += tbVP * h; tailBend(tbY, tbP);
     }
 
     function update(dt, st) {
@@ -701,6 +735,7 @@
       }
       dt_ = dt; flr = st.ground ? KG.clamp(st.ground(root.position.x, root.position.z) - root.position.y, -0.02, 0.05) : 0;
       if (rollW > 0) poseRoll(aH, a1, a2, hipY, hipZ); else rollShift = 0;
+      if (st.solid) tailClear(dt, st.solid);
       st.dbg && st.dbg({ Sy, Sz, Hy, Hz, tFL, tHL, ledY, ledZ, hipY, aH });
     }
 
