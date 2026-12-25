@@ -111,7 +111,7 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
 
 ## Görsellik
 - Yansıma: `main.js` içinde odanın ortasından bir kez çekilen kutu izdüşümlü küp harita (`ReflectionProbe`); parke, mutfak, inox, TV, sehpa malzemelerine fresnel ile bağlanır. Malzeme başına şiddet ve bulanıklık (`roughness`) listede. Yeni oda eklenince prob konumu/kutu boyutu gözden geçirilmeli.
-- Yüksek kalite, PC: köşe gölgesi (SSAO2, önce o sonra `DefaultRenderingPipeline`), yumuşayan güneş gölgesi (contact hardening), MSAA 4x. Telefon: bunlar yok, yalnızca gölge + bloom + FXAA.
+- Yüksek kalite, PC: köşe gölgesi (SSAO2, önce o sonra `DefaultRenderingPipeline`), yumuşayan güneş gölgesi (contact hardening), MSAA yalnızca SSAO yokken (SSAO ile görüntüyü değiştirmiyor, boşuna bellek yiyordu), en çok 5 milyon piksel. Telefon: bunlar yok, yalnızca gölge + bloom + FXAA.
 - Yürüyüş (`cat.js`): adım sıklığı = hız / adım uzunluğu (pati kaymaz); sıra arka sol, ön sol, arka sağ, ön sağ; 1.35 m/sn üstü tırıs, 2 m/sn üstü dörtnal. Ön bacak kemikleri %15 uzun (`legLen`): ayakta dirsek bükük, adım yere yetişir. Kalça/omuz ters yönde döner, basan omuz yükselir. Yürüme hızı 1.25, koşu 3.1 (`physics.js`).
 - Pati: enine süpürme (kullanıcı: Sele dikine değil enine vurur). `KG.swatSide` eşyanın yanına göre patiyi seçer; pati önce dışa açılır, 0.15 sn sonra değer (`swatWait`) ve eşya süpürme yönünde çapraz gider.
 - Sele'yi fotoğraflarla karşılaştırma: `ref/debug.js` (yerel, git'e girmez) konsoldan yüklenir; `KG.dbg.adv(sn, durum)`, `KG.dbg.head(uzaklık, yan, yukarı)`, `KG.dbg.shot(kamera, hedef)` ile Sele'yi dondurup fotoğrafla aynı açıdan bak. Tarayıcı panelinde ekran görüntüsü için "desktop" görünümünü kullan (800x600 taklidinde görüntü kayıyor).
