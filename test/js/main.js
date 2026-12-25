@@ -181,7 +181,6 @@ window.KG.start = function () {
     .concat([
       { key: 'drink', text: 'Çeşmeden su iç', done: false },
       { key: 'tree', text: 'Kedi ağacının tepesine çık', done: false },
-      { key: 'fridge', text: 'Buzdolabının üstüne çık', done: false },
       { key: 'toy', text: 'Kedi ağacındaki topa vur', done: false },
       { key: 'mirror', text: 'Aynada kendine bak', done: false },
       { key: 'basakMeow', text: "Başak'a miyavla", done: false },
@@ -363,7 +362,6 @@ window.KG.start = function () {
     if (outside !== wasOutside) { wasOutside = outside; sun.excludedMeshes = outside ? sunOff.concat(catLit) : sunOff; }
     if (cat.pos.z < -4.7) completeTask('out', 'Sele dışarıda! Koridor baştan sona senin 🐾');
     if (cat.pos.z < -13.2) completeTask('corridorEnd', 'Koridorun sonu. Buradan ötesi yangın merdiveni 🚪');
-    if (cat.grounded && !cat.jump && cat.pos.y > 1.8) completeTask('fridge', 'Buzdolabının üstü senin artık 👑');
     // Ayna: önünde durup aynaya bakınca (yaklaşık 1 sn)
     const mr = apt.mirror, facingMirror = Math.sin(cat.yaw) > 0.6;
     if (cat.pos.y < 0.1 && cat.pos.x > mr.x - 1.1 && cat.pos.z > mr.z0 && cat.pos.z < mr.z1 && facingMirror && cat.speed < 0.4) mirrorT += dt; else mirrorT = 0;

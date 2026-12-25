@@ -172,7 +172,8 @@
       return true;
     }
 
-    if (allDone()) { openLift(true); const s = o.saved || []; if (s.includes('lift')) { tasks.find(t => t.key === 'lift').done = true; o.renderTasks(); } }
+    // Kayıtta her şey tamamsa: bölüm bitmişse asansör açık bekler, bitmemişse final sahnesi oynar (ör. son kalan görev oyundan kaldırıldıysa)
+    if (allDone()) { if ((o.saved || []).includes('lift')) { openLift(true); tasks.find(t => t.key === 'lift').done = true; o.renderTasks(); } else pend = 1.5; }
     return {
       tv, lift, stats: ST, play, get active() { return !!scn || ended; },
       finale() { pend = 2.6; },
