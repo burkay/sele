@@ -68,9 +68,9 @@
     const sm = mat('Strip', 128, 128, (c, w, h) => {
       c.fillStyle = '#6f6c67'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(30,30,30,.4)'; for (let y = 14; y < h - 10; y += 4) for (let x = 14; x < w - 12; x += 4) c.fillRect(x, y, 2, 2);
       c.fillStyle = '#3f3d3b'; c.fillRect(0, 0, w, 2); c.fillStyle = '#1f1f20'; c.fillRect(0, 0, 5, h); c.fillRect(w - 5, 0, 5, h);
-    }); const LM = (C.L0 + C.L1) / 2, L0 = -4.2 - C.end, L1 = C.LX - 3.15; add(strip(L0, 2.8, -4.2 - L0 / 2, 0), sm); add(strip(L1, C.LX - L1 / 2, LM, Math.PI / 2), sm);
+    }); const LM = (C.L0 + C.L1) / 2, L0 = -4.2 - C.end, L1 = C.LX + 0.45 - 3.15; add(strip(L0, 2.8, -4.2 - L0 / 2, 0), sm); add(strip(L1, 3.15 + L1 / 2, LM, Math.PI / 2), sm); add(strip(C.F1 - C.F0, C.LX + 0.8, LM, 0), sm);
     const lamp = flat('Lamp', '#ffffff'), rim = flat('Rim', '#b9b6ae');
-    for (const [x, z] of [[2.8, -5.6], [2.8, -8], [2.8, -10.4], [2.8, -12.8], [2.8, -15.2], [4.4, LM], [6.8, LM]]) { cyl(0.24, 0.012, x, CH - 0.016, z, 'y', rim); cyl(0.2, 0.006, x, CH - 0.024, z, 'y', lamp); }
+    for (const [x, z] of [[2.8, -5.6], [2.8, -8], [2.8, -10.4], [2.8, -12.8], [2.8, -15.2], [4.7, LM], [7.1, LM], ...[-4.8, -2.4, 0, 2.4, 4.8].map(d => [C.LX + 0.8, LM + d])]) { cyl(0.24, 0.012, x, CH - 0.016, z, 'y', rim); cyl(0.2, 0.006, x, CH - 0.024, z, 'y', lamp); }
 
     // Çıkış tabelası: ok iki yüzde de yangın kapısını gösterir
     const sign = dir => mat('Exit' + dir, 256, 112, (c, w, h) => {

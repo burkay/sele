@@ -329,12 +329,12 @@
     // Kapıdan -z'ye uzanan 1.6 m genişliğinde, 13 m uzunluğunda koridor; solda asansör alanı (plan: js/baked.js `KG.CORR`). Bütün parçalar m_x* malzemeli ve gölge
     // düşürmez (cast: false): güneşin gölge haritası daireyle sınırlı kalır, koridoru tavan panelleri aydınlatır (bake.py).
     {
-      const X0 = 2.0, X1 = 3.6, K = KG.CORR, Z0 = K.end, Z1 = -4.2, CH = 2.5, OZ0 = -14.2, N = { cast: false }, NC = { cast: false, cam: true };
-      reg(polyMesh('corrFloor', [[[X0, Z0], [X1, Z0], [X1, -4.0], [X0, -4.0]], [[X1, K.L0], [K.LX, K.L0], [K.LX, K.L1], [X1, K.L1]]], 0, false, M.xCarpet, 1), N);
+      const X0 = 2.0, X1 = 3.6, K = KG.CORR, Z0 = K.end, Z1 = -4.2, CH = 2.5, OZ0 = -14.2, FX = K.LX + 1.6, N = { cast: false }, NC = { cast: false, cam: true };
+      reg(polyMesh('corrFloor', [[[X0, Z0], [X1, Z0], [X1, -4.0], [X0, -4.0]], [[X1, K.L0], [K.LX, K.L0], [K.LX, K.L1], [X1, K.L1]], [[K.LX, K.F0], [FX, K.F0], [FX, K.F1], [K.LX, K.F1]]], 0, false, M.xCarpet, 1), N);
       world.addSeg(X0, Z1, X0, Z0); world.addSeg(X0, Z0, X1, Z0);
       // Sol duvar (+x), asansör alanı ve açılan asansörün kabini (görüntüsü js/story.js). Kapı kapalıyken `liftGate` çizgisi yolu keser.
       const A0 = K.lift - 0.5, A1 = K.lift + 0.5, AZ = K.L0 - 1.15;
-      [[X1, Z0], [X1, K.L0], [A0, K.L0], [A0, AZ], [A1, AZ], [A1, K.L0], [K.LX, K.L0], [K.LX, K.L1], [X1, K.L1], [X1, Z1]].forEach((p, i, l) => { if (i) world.addSeg(...l[i - 1], ...p); });
+      [[X1, Z0], [X1, K.L0], [A0, K.L0], [A0, AZ], [A1, AZ], [A1, K.L0], [K.LX, K.L0], [K.LX, K.F0], [FX, K.F0], [FX, K.F1], [K.LX, K.F1], [K.LX, K.L1], [X1, K.L1], [X1, Z1]].forEach((p, i, l) => { if (i) world.addSeg(...l[i - 1], ...p); });
       world.addSeg(A0, K.L0, A1, K.L0); world.liftGate = world.segs[world.segs.length - 1];
       // Daire duvarının koridor yüzü ve kapı aralığının yanakları (çizgiler tek yönlü: içerisi solda kalır).
       // Bunlar olmazsa Sele koridordan dönerken duvarın kalınlığına girebiliyor.
@@ -342,8 +342,11 @@
       world.addSeg(2.35, -4.0, 2.35, Z1); world.addSeg(3.25, Z1, 3.25, -4.0);
       box('cwall', X0 - 0.2, 0, Z0 - 0.2, X0, CH, Z1, M.xWall, NC);
       box('cwall', X1, 0, Z0 - 0.2, X1 + 0.2, CH, K.L0, M.xWall, NC); box('cwall', X1, 0, K.L1, X1 + 0.2, CH, Z1, M.xWall, NC);
-      box('cwall', X1 + 0.2, 0, K.L0 - 0.2, K.LX, CH, K.L0, M.xWall, NC); box('cwall', X1 + 0.2, 0, K.L1, K.LX, CH, K.L1 + 0.2, M.xWall, NC); box('cwall', K.LX, 0, K.L0 - 0.2, K.LX + 0.2, CH, K.L1 + 0.2, M.xWall, NC);
-      box('croof', X1 + 0.2, CH, K.L0 - 0.2, K.LX + 0.2, CH + 0.2, K.L1 + 0.2, M.xCeil, NC);
+      box('cwall', X1 + 0.2, 0, K.L0 - 0.2, K.LX, CH, K.L0, M.xWall, NC); box('cwall', X1 + 0.2, 0, K.L1, K.LX, CH, K.L1 + 0.2, M.xWall, NC); 
+      // Asansör alanının öbür ucundaki koridor
+      box('cwall', K.LX - 0.2, 0, K.F0 - 0.2, K.LX, CH, K.L0 - 0.2, M.xWall, NC); box('cwall', K.LX - 0.2, 0, K.L1 + 0.2, K.LX, CH, K.F1 + 0.2, M.xWall, NC); box('cwall', FX, 0, K.F0 - 0.2, FX + 0.2, CH, K.F1 + 0.2, M.xWall, NC);
+      box('cwall', K.LX, 0, K.F0 - 0.2, FX, CH, K.F0, M.xWall, NC); box('cwall', K.LX, 0, K.F1, FX, CH, K.F1 + 0.2, M.xWall, NC); box('croof', K.LX, CH, K.F0 - 0.2, FX + 0.2, CH + 0.2, K.F1 + 0.2, M.xCeil, NC);
+      box('croof', X1 + 0.2, CH, K.L0 - 0.2, K.LX, CH + 0.2, K.L1 + 0.2, M.xCeil, NC);
       box('cwall', X0, 0, Z0 - 0.2, X1, CH, Z0, M.xWall, NC);
       box('croof', X0 - 0.2, CH, Z0 - 0.2, X1 + 0.2, CH + 0.2, Z1, M.xCeil, NC);
       box('cskirt', X0, 0, Z0, X0 + 0.012, 0.09, Z1, M.xSkirt, N);
