@@ -29,8 +29,8 @@
 
   // ---------- Işık dokusunu malzemeye ekleyen eklenti ----------
   class LightPlugin extends BABYLON.MaterialPluginBase {
-    constructor(m, tex, gloss) { super(m, 'KGLight', 200, { KGLIGHT: false }); this.tex = tex; this.gloss = gloss; this._enable(true); }
-    prepareDefines(d) { d.KGLIGHT = true; }
+    constructor(m, tex, gloss, hole) { super(m, 'KGLight', 200, { KGLIGHT: false, KGHOLE: false }); this.tex = tex; this.gloss = gloss; this.hole = hole; this._enable(true); }
+    prepareDefines(d) { d.KGLIGHT = true; d.KGHOLE = !!this.hole; }
     getClassName() { return 'KGLight'; }
     isReadyForSubMesh() { return this.tex.isReady(); }
     getSamplers(s) { s.push('kgLm'); }
@@ -40,6 +40,11 @@
     getCustomCode(t) {
       return t === 'vertex' ? { CUSTOM_VERTEX_DEFINITIONS: 'attribute vec2 lmuv; varying vec2 vKg;', CUSTOM_VERTEX_MAIN_END: 'vKg = lmuv;' } : {
         CUSTOM_FRAGMENT_DEFINITIONS: 'uniform sampler2D kgLm; varying vec2 vKg;',
+        // asansör kapısının yeri boş bırakılır: arkasında açılan kapı ve kabin var (js/story.js)
+        CUSTOM_FRAGMENT_MAIN_BEGIN: `
+          #ifdef KGHOLE
+          if (vPositionW.x > 3.53 && vPositionW.x < 3.63 && vPositionW.z > -6.5 && vPositionW.z < -5.5 && vPositionW.y < 2.1) discard;
+          #endif`,
         CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
           vec3 kgC = texture2D(kgLm, vKg).rgb; vec3 kgE = kgC * kgC * kgP.x + vec3(.035, .034, .032);
           float kgO = max(0., dot(kgE, vec3(.3, .6, .1)) - ${L.knee.toFixed(2)}); kgE *= (${L.knee.toFixed(2)} + kgO / (1. + kgO * kgP.w)) / (${L.knee.toFixed(2)} + kgO + 1e-4) * step(1e-5, kgO) + 1. - step(1e-5, kgO);
@@ -100,7 +105,7 @@
       if (m.bumpTexture) m.bumpTexture.level = d.n || 1;
       m.reflectionTexture = env; m.environmentIntensity = L.K * L.env; m.directIntensity = L.K * L.sun / 0.9 * L.patch * (d.sun || 1);
       m.maxSimultaneousLights = 2; m.backFaceCulling = !d.two && name !== 'm_curtain'; m.twoSidedLighting = !!d.two;
-      new LightPlugin(m, lm, 1.6 / L.K);
+      new LightPlugin(m, lm, 1.6 / L.K, /^m_x(wall|white|steel|skirt)$/.test(name));
       pbr[name] = m; return m;
     }
     merged.forEach(s => { if (s.mesh.material !== M.mirror) s.mesh.setEnabled(false); }); // kamera ışını için bellekte kalır

@@ -142,6 +142,24 @@
       this.thud(v * 0.5);
     },
     pat() { this.thud(0.06); },
+    // Kısa ses dizisi: [frekans, başlangıç sn, süre, güç, bitiş frekansı]
+    _tones(list, type) {
+      const c = this.ctx; if (!c) return;
+      for (const [f, at, d, v, f2] of list) {
+        const t = c.currentTime + at, os = c.createOscillator(), g = c.createGain(); os.type = type || 'sine';
+        os.frequency.setValueAtTime(f, t); if (f2) os.frequency.exponentialRampToValueAtTime(f2, t + d);
+        this._env(g, t, v, 0.006, d); os.connect(g); g.connect(this.master); os.start(t); os.stop(t + d + 0.05);
+      }
+    },
+    ding() { this._tones([[1318, 0, 0.9, 0.16], [2637, 0, 0.5, 0.04], [1046, 0.32, 1.2, 0.16], [2093, 0.32, 0.6, 0.04]]); },
+    click() { this._tones([[900, 0, 0.05, 0.1], [1500, 0.05, 0.05, 0.07]], 'square'); },
+    chirp() { this._tones([[3100, 0, 0.08, 0.09, 4300], [3600, 0.12, 0.07, 0.08, 4700], [3300, 0.22, 0.1, 0.08, 2600]]); },
+    slide() {
+      const c = this.ctx; if (!c) return;
+      const t = c.currentTime, s = this._noise(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 380;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.25); g.gain.setValueAtTime(0.16, t + 1.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
+      s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + 1.6);
+    },
     // Mırlama: alçak gürültü, saniyede ~26 kez açılıp kapanan ses (nefes alıp verir gibi iki dalga)
     purr(sec) {
       const c = this.ctx; if (!c) return;

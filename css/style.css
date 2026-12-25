@@ -154,3 +154,20 @@ body.ios-browser .ios-only { display: block; }
 #btnRestart.sure { background: #b3402e; }
 #tasks ul:empty::after { content: "—"; font-size: 13px; opacity: .5; }
 @media (max-height: 430px) { #tasks li { font-size: 12.5px; padding: 2px 0; } }
+
+/* ---------- Ara sahne ve bölüm sonu ---------- */
+#cine { position: fixed; inset: 0; z-index: 5; display: none; cursor: pointer; }
+body.cine #cine { display: block; }
+body.cine #hud { visibility: hidden; }
+#cine::before, #cine .bar { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9vh; background: #000; }
+#cine .bar { top: auto; bottom: 0; }
+#cineText {
+  position: absolute; left: 50%; bottom: calc(9vh + 14px); transform: translateX(-50%); width: max-content; max-width: 86vw;
+  text-align: center; font-size: 18px; line-height: 1.35; text-shadow: 0 1px 4px #000, 0 0 12px rgba(0, 0, 0, .8);
+}
+#fade { position: fixed; inset: 0; z-index: 6; background: #000; opacity: 0; pointer-events: none; }
+#end { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; }
+#end.hidden { display: none; }
+#endStats { list-style: none; padding: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+#endStay, #endAgain { border: 0; border-radius: 12px; padding: 11px 20px; margin: 0 8px 6px 0; font: 700 15px system-ui, sans-serif; cursor: pointer; background: #ffd76a; color: #222; }
+#endAgain { background: rgba(255, 255, 255, .14); color: #fff; }
