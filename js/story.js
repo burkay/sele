@@ -9,7 +9,7 @@
     const m = new BABYLON.StandardMaterial('m_tv', scene); m.disableLighting = true; m.emissiveTexture = tex; m.diffuseColor = m.specularColor = BABYLON.Color3.Black();
     const p = BABYLON.MeshBuilder.CreatePlane('tvPicture', { width: 1.22, height: 0.66 }, scene);
     p.position.set(3.12, 1.06, 0.64); p.rotation.y = Math.PI / 2; p.material = m; p.isPickable = false; p.setEnabled(false);
-    let on = false, t = 0, next = 0, fly = -1, gone = 0;
+    let on = false, t = 0, next = 0, song = 1, fly = -1, gone = 0;
     const bird = (x, y, s, col, belly, flap, dir) => {
       c.save(); c.translate(x, y); c.scale(s * dir, s);
       c.fillStyle = col; c.beginPath(); c.moveTo(-20, 0); c.lineTo(-44, 5 + flap * 5); c.lineTo(-22, 9); c.fill();
@@ -35,10 +35,11 @@
     draw(); // doku ilk kez dolmadan sahne hazır sayılmaz
     return {
       get on() { return on; },
-      toggle() { on = !on; p.setEnabled(on); next = 0; if (on) KG.Audio.click(); return on; },
+      toggle() { on = !on; p.setEnabled(on); next = 0; song = 1.2; if (on) KG.Audio.click(); return on; },
       grab() { if (fly >= 0 || gone > 0) return false; fly = t; KG.Audio.chirp(); return true; }, // pati ekrana değdi: kuş kaçar
-      update(dt) {
+      update(dt, dist) { // dist: Sele'nin ekrana uzaklığı; kuş açıkken arada öter, uzaklaştıkça kısılır
         if (!on) return; t += dt;
+        if ((song -= dt) <= 0) { song = 3.5 + Math.random() * 4; if (fly < 0 && gone <= 0 && dist < 6) KG.Audio.chirp(0.55 * (1 - dist / 6)); }
         if (fly >= 0 && t - fly > 1.4) { fly = -1; gone = 3; } if (gone > 0) gone -= dt;
         if ((next -= dt) <= 0) { next = 0.066; draw(); }
       },
@@ -171,7 +172,8 @@
       return true;
     }
 
-    if (allDone()) { openLift(true); const s = o.saved || []; if (s.includes('lift')) { tasks.find(t => t.key === 'lift').done = true; o.renderTasks(); } }
+    // Kayıtta her şey tamamsa: bölüm bitmişse asansör açık bekler, bitmemişse final sahnesi oynar (ör. son kalan görev oyundan kaldırıldıysa)
+    if (allDone()) { if ((o.saved || []).includes('lift')) { openLift(true); tasks.find(t => t.key === 'lift').done = true; o.renderTasks(); } else pend = 1.5; }
     return {
       tv, lift, stats: ST, play, get active() { return !!scn || ended; },
       finale() { pend = 2.6; },
@@ -200,7 +202,7 @@
         return false;
       },
       update(dt, started, onLap) {
-        T += dt; tv.update(dt); lift.update(dt);
+        T += dt; tv.update(dt, Math.hypot(cat.pos.x - 3.12, cat.pos.z - 0.64)); lift.update(dt);
         if (scn) {
           const s = scn; s.age = (s.age || 0) + dt; s.t += dt;
           if (s.i < 0 || s.t >= s.shots[s.i][0]) { if (s.i >= 0) s.shots[s.i][2](1, s.shots[s.i][0]); s.i++; s.t = 0; if (s.i >= s.shots.length) { stopScene(); return; } s.shots[s.i][1](); }

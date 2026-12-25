@@ -151,14 +151,23 @@
         this._env(g, t, v, 0.006, d); os.connect(g); g.connect(this.master); os.start(t); os.stop(t + d + 0.05);
       }
     },
-    ding() { this._tones([[1318, 0, 0.9, 0.16], [2637, 0, 0.5, 0.04], [1046, 0.32, 1.2, 0.16], [2093, 0.32, 0.6, 0.04]]); },
-    click() { this._tones([[900, 0, 0.05, 0.1], [1500, 0.05, 0.05, 0.07]], 'square'); },
-    chirp() { this._tones([[3100, 0, 0.08, 0.09, 4300], [3600, 0.12, 0.07, 0.08, 4700], [3300, 0.22, 0.1, 0.08, 2600]]); },
+    // Güçler miyava göre ayarlı (miyav -12 dB, bunlar -15..-23 dB): daha kısığı telefon hoparlöründe duyulmuyor
+    ding() { this._tones([[1318, 0, 1.1, 0.34], [2637, 0, 0.6, 0.1], [1046, 0.32, 1.5, 0.34], [2093, 0.32, 0.8, 0.1]]); },
+    click() { this._tones([[900, 0, 0.05, 0.24], [1500, 0.05, 0.05, 0.17]], 'square'); },
+    chirp(v) {
+      v = (v || 1) * 0.42; const p = 0.94 + Math.random() * 0.12;
+      this._tones([[3100, 0, 0.11, v, 4300], [3600, 0.14, 0.1, v * 0.9, 4700], [3300, 0.28, 0.16, v * 0.9, 2600]].map(n => [n[0] * p, n[1], n[2], n[3], n[4] * p]));
+    },
+    // Asansör kapısı: kayma hışırtısı + motor uğultusu, sonunda tok bir vuruş
     slide() {
       const c = this.ctx; if (!c) return;
-      const t = c.currentTime, s = this._noise(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 380;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.25); g.gain.setValueAtTime(0.16, t + 1.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
-      s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + 1.6);
+      const t = c.currentTime;
+      for (const [type, hz, v] of [['lowpass', 380, 0.3], ['bandpass', 1100, 0.34]]) {
+        const s = this._noise(), f = c.createBiquadFilter(), g = c.createGain(); f.type = type; f.frequency.value = hz; f.Q.value = 0.8;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.25); g.gain.setValueAtTime(v, t + 1.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.55);
+        s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + 1.6);
+      }
+      this._tones([[210, 1.42, 0.16, 0.4, 90], [520, 1.42, 0.07, 0.16, 300]]);
     },
     // Mırlama: alçak gürültü, saniyede ~26 kez açılıp kapanan ses (nefes alıp verir gibi iki dalga)
     purr(sec) {
