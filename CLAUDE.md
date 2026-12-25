@@ -31,7 +31,7 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
 - `js/physics.js`: `KG.World`, `KG.CatController`, akıllı zıplama (`KG.findJumpTarget`), devrilen eşyalar.
 - `js/room.js`: `KG.buildApartment`: daire geometrisi, çarpışma kutuları, eşyalar; sonunda statik parçaları malzemeye göre birleştirir.
   - Yerleşim (oyun haritası): ölçüler ve sıra `js/room.js` içindeki bölüm başlıklarında yazılı.
-  - Bina koridoru: giriş kapısının dışında x 2.0..3.6, z -14.2..-4.2, tavan 2.5. Bütün parçaları `m_x*` malzemeli ve `cast: false`: güneş ışığından çıkarılır (`main.js`, `sunOff`; Sele dışarıdayken o da), gölge haritasını büyütmez. Işığını tavan panelleri verir (`tools/bake.py` `EMIT`; güç 2.0, 14 bembeyaz yakıyordu). Görevler: `out`, `corridorEnd`. Kapı önündeki ayakkabılar görev sayılmayan eşya.
+  - Bina koridoru: giriş kapısının dışında x 2.0..3.6, z -17.2..-4.2, solda asansör alanı, tavan 2.5. Bütün parçaları `m_x*` malzemeli ve `cast: false`: güneş ışığından çıkarılır (`main.js`, `sunOff`; Sele dışarıdayken o da), gölge haritasını büyütmez. Işığını tavan panelleri verir (`tools/bake.py` `EMIT`; güç 2.0, 14 bembeyaz yakıyordu). Görevler: `out`, `corridorEnd`. Kapı önündeki ayakkabılar görev sayılmayan eşya.
   - Duvar çarpışma çizgileri tek yönlüdür (içerisi solda). Bir duvarın iki yanında da gezilebiliyorsa (giriş kapısının duvarı) öbür yüz ve kapı yanakları için ayrıca çizgi gerekir; yoksa kedi duvarın kalınlığına girer.
   - `pushable(ad, tür, x, y0, z, { r, h, clink, task, msg }, build)`: `task` görev listesindeki yazı (varsayılan "Yere düşür: ad"), `msg` tamamlanınca çıkan mesaj. Yerdeki eşyalar (y0 = 0) "Devir: …".
   - Ayna (`apt.mirror`): yüksek kalitede `MirrorTexture` (main.js `setupMirror`), yalnızca kedi 4.5 m yakındayken güncellenir.
@@ -62,13 +62,15 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
   - Tepki: `basak.startle(nokta, başSalla)`: irkilir, şaşkın yüz dokusuna geçer (`basakFaceWow`), eşyaya, sonra Sele'ye bakar. Ne zaman ve ne söyleyeceği `main.js` `basakReact` içinde (40 sn'de 3 düşme: baş sallar).
   - Stilize kalsın: fotoğraf gerçekliğine yaklaştırma, karikatürleştirme; görünüş değişikliklerini kullanıcıya sor.
 - `js/city.js`: pencere manzarası (`D.view`, `D.viewFloor`), tamamen uydurma şehir. Metreyle kurulur, silindire ve alttaki diske izdüşürülür (`KG.SKY`). Doku çevrede iki kez döner, şehir merkeze göre simetriktir. Tuvalin ortası salon penceresi (+z: göl, orman, bantlı bloklar), kenarları karşı uçtaki pencere (-x: ağaçlar arasında ince beyaz kuleler, göl yok). Gerçek yapılara benzetme.
-- `js/corridor.js`: bina koridorunun kendinden ışıklı parçaları. Kapıdan çıkınca solda (+x) sırayla: elektrik odası, yangın alarmı, gömülü yangın merdiveni kapısı (z -6), asansör (`KG.LIFTZ`, z -9.15). Hazır geometrinin silinen parçaları `baked.js` `DROP`, duvardaki delikler `KGHOLE`.
+- Bina koridoru planı `js/baked.js` `KG.CORR` (kullanıcı tarif etti, 2026-12-25). Kapıdan çıkınca solda (+x) elektrik odası, yangın alarmı, gömülü yangın merdiveni kapısı (z -6); 3.6 m sonra solda asansör alanı (x 3.6..8.2, z -12.5..-10.1: solunda 3, sağında 1 asansör); 3 m sonra sağda komşu kapısı (z -15.95); sonda düz duvar (z -17.2).
+  - `corrShell` (`baked.js`): zemin, tavan, duvar ve süpürgelik yeniden kurulur, ışığını eski 10 m'lik koridorun aynı görünen yerinden alır (lambalar 2.4 m arayla). Işık yeniden hesaplanırsa `corrShell`, `DROP`, `NDOOR` ve `ambientAt` içindeki kaydırmalar gözden geçirilmeli.
+  - `js/corridor.js`: kendinden ışıklı parçalar (kapılar, alarm, tabelalar, tavan şeridi, üç kapalı asansör). Açılan asansör sağdaki tek asansördür (`js/story.js`; yerel noktayı dünyaya `KG.liftAt` çevirir).
 - `js/controls.js`: klavye/fare + yüzen joystick ve butonlar.
 - `js/camera.js`: takip kamerası; `metadata.camBlock` olan parçalara çarpınca yaklaşır.
 - `js/main.js`: motor, ışıklar, gölgeler, kalite, oyun döngüsü, görevler.
 - `js/story.js`: keşif görevleri (`STORY_TASKS`), televizyon (`createTV`, kumandaya pati atınca açılır), asansör (`createLift`), ara sahneler (`play([[süre, başta, kamera]])`) ve bölüm sonu kartı (`#end`).
   - Bütün görevler bitince `finale()`: Başak konuşur, asansör açılır, listeye `lift` görevi eklenir; Sele kabine girince `ride()` ve kart. Tamamlanan görev sayısı değişirse final kendiliğinden ona uyar.
-  - Asansörün yeri duvardan gölgelendiricide kesilir (`baked.js` `KGHOLE`, yalnızca `m_xwall/white/steel/skirt`); kapalıyken yolu `world.liftGate` çizgisi keser.
+  - Yangın kapısının yeri duvardan gölgelendiricide kesilir (`baked.js` `KGHOLE`, yalnızca `m_xwall/white/steel/skirt`), asansörünki `corrShell` boşluğudur; kapalıyken yolu `world.liftGate` çizgisi keser.
   - `tidy()`: Sele koridorda ilerideyken Başak düşen eşyaları (4+) yerine koyar; seri görevi kilitlenmesin diye.
   - Sahne oynarken `story.active` doğrudur: girdi kapalı, kamera sahnenindir. Eklenti kodu (`LightPlugin`) malzemeden malzemeye değişecekse `prepareDefines` içinde ayrı bir tanım gerekir; yoksa ilk derlenen gölgelendirici hepsine uygulanır.
   - Görevler `tasks` dizisinde (her eşya + "tree", "drink"); `completeTask(key, mesaj)` ile tamamlanır. Görev hapına basınca kalan/tamamlanan listesi (`#tasks`) açılır. Yeni oda eklerken görevlerini de buraya ekle.
