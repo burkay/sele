@@ -55,6 +55,7 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
   - Nereyi seveceğini plan seçer (`plan`, `contactCost`): gövde boyunca 10 nokta için sırt/böğür (`tilt`) ve el yönü (`yaw`) denenir; kolun yetişmesi, bilek açısı, kolun Sele'den ve kulaklardan geçmemesi puanlanır. El yalnızca yetiştiği aralıkta baştan kuyruğa okşar; hiçbir yer doğal değilse (dizlerin ucu) kucakta dinlenir. Eli havada asılı bırakan sabit bir yol yazma.
   - El yönü: elin sırtına, parmaklar ileri bakarken başparmak sol elde +x, sağ elde -x tarafında (Babylon sol elli koordinat; iki el de bir ara ters kurulmuştu). Sağ elde kadehin sapı parmaklarla başparmağın arasından geçer, ayağı elin altında kalır.
   - Omuzlar gövdenin içinden başlayıp kola kıvrılır (`lTo` kemiği); uzağa uzanınca omuz en çok `SHIFT` kadar öne gelir. Kol ve bacak rengi `#f1b896` = yüz/gövde dokusunun rengi x tonu: birini değiştirirsen ötekini de.
+  - Tepki: `basak.startle(nokta, başSalla)`: irkilir, şaşkın yüz dokusuna geçer (`basakFaceWow`), eşyaya, sonra Sele'ye bakar. Ne zaman ve ne söyleyeceği `main.js` `basakReact` içinde (40 sn'de 3 düşme: baş sallar).
   - Stilize kalsın: fotoğraf gerçekliğine yaklaştırma, karikatürleştirme; görünüş değişikliklerini kullanıcıya sor.
 - `js/controls.js`: klavye/fare + yüzen joystick ve butonlar.
 - `js/camera.js`: takip kamerası; `metadata.camBlock` olan parçalara çarpınca yaklaşır.

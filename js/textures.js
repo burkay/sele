@@ -446,7 +446,9 @@
     ctx.fillStyle = '#34343a'; ctx.fillRect(0, Y(0.1), w, 5);
   };
   // Yüz: u = 0.5 ön orta, v = 0.5 ekvator. Kaşlar, dudaklar, allık, çiller.
-  D.basakFace = function (ctx, w, h) {
+  // wow: şaşkın yüz (kaşlar kalkık, ağız hafif açık)
+  D.basakFaceWow = (ctx, w, h) => D.basakFace(ctx, w, h, true);
+  D.basakFace = function (ctx, w, h, wow) {
     const R = skinBase(ctx, w, h, 42);
     const X = lon => (0.5 + lon / (2 * Math.PI)) * w, Y = lat => (0.5 - lat / Math.PI) * h;
     const soft = (lon, lat, rx, ry, rgb, al) => {
@@ -461,7 +463,7 @@
       // kaş: içte kalın, dışa doğru incelen yay
       ctx.strokeStyle = 'rgba(42,28,22,0.94)'; ctx.lineCap = 'round';
       for (let k = 0; k < 14; k++) {
-        const t0 = k / 14, t1 = (k + 1) / 14, lon = t => s * (0.15 + 0.4 * t), lat = t => 0.262 + 0.085 * Math.sin(t * 2.3) - 0.04 * t;
+        const t0 = k / 14, t1 = (k + 1) / 14, lon = t => s * (0.15 + 0.4 * t), lat = t => 0.262 + 0.085 * Math.sin(t * 2.3) - 0.04 * t + (wow ? 0.105 - 0.03 * t + 0.03 * Math.sin(t * 2.6) : 0);
         ctx.lineWidth = 12.5 - 8 * t0;
         ctx.beginPath(); ctx.moveTo(X(lon(t0)), Y(lat(t0))); ctx.lineTo(X(lon(t1)), Y(lat(t1))); ctx.stroke();
       }
@@ -473,6 +475,11 @@
     }
     // dudaklar: üstte yay, altta dolgun; köşeler hafif yukarıda
     const mx = X(0), my = Y(-0.47), mw = 38;
+    if (wow) { // "aa!": dudakların arasında küçük oval açıklık
+      const oval = (rx, ry, dy, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(mx, my + dy, rx, ry, 0, 0, 7); ctx.fill(); };
+      oval(25, 19, 3, '#cf8484'); oval(23, 13, 8, '#dc9596'); oval(16, 11.5, 3, '#5a2326'); oval(10, 4.5, 9, '#a85358');
+      soft(0, -0.56, 12, 4, '255,235,230', 0.3); return;
+    }
     ctx.fillStyle = '#cf8484';
     ctx.beginPath(); ctx.moveTo(mx - mw, my - 2);
     ctx.quadraticCurveTo(mx - mw * 0.45, my - 11, mx - 5, my - 8); ctx.quadraticCurveTo(mx, my - 5, mx + 5, my - 8);

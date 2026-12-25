@@ -565,30 +565,40 @@
       fingers.forEach((f, i) => { f.n.rotation.x = an[i] * w; });
     }
     petArm(0, false);
+    const faceTex = M.face.diffuseTexture, faceWow = KG.canvasTex(scene, 't_basakFaceWow', 1024, 512, D.basakFaceWow);
+    faceWow.uScale = faceTex.uScale; faceWow.vScale = faceTex.vScale;
 
     // ---------- Canlandırma ----------
     const headC = WP(Np[0], Np[1] + 0.08, Np[2]), tv2 = V(3.1, 1.0, 0.64), bodyYaw = Math.PI / 2 + ROT; // gövde artık +z'ye uzanıyor
     let yaw = bodyYaw, pitch = 0, t = 0, petT = 0, blinkT = 2, blink = 0, lidNow = 1;
+    let rT = 99, rAt = null, rShake = false; // şaşırma: geçen süre, bakılan nokta, baş sallama
     function update(dt, cat, spine) {
       t += dt;
       const k = r => Math.min(1, dt * r);
       // Sele 3 m'den yakınsa ona bakar, değilse TV'ye
       const cp2 = V(cat.pos.x, cat.pos.y + 0.15, cat.pos.z);
-      const tgt = BABYLON.Vector3.Distance(cp2, headC) < 3.2 ? cp2 : tv2, d = tgt.subtract(headC);
+      // Bir şey düşünce önce ona, sonra kim yaptı diye Sele'ye bakar
+      rT += dt; const see = rT > 0.12 && rT < 2.1, who = rT >= 2.1 && rT < 4.6, wow = rT > 0.12 && rT < 1.7;
+      const tgt = see ? rAt : who || BABYLON.Vector3.Distance(cp2, headC) < 3.2 ? cp2 : tv2, d = tgt.subtract(headC);
       const wy = bodyYaw + KG.clamp(KG.angDiff(Math.atan2(d.x, d.z), bodyYaw), -1.25, 1.25);
-      yaw += KG.angDiff(wy, yaw) * k(3);
-      pitch += (KG.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.45, 0.6) - pitch) * k(3);
-      head.rotation.set(pitch - 0.08, yaw - ROT, 0.12); // baş hafif geride, yastığa dayalı (yaw dünya açısı; kök düğümün dönüşü çıkarılır)
+      yaw += KG.angDiff(wy, yaw) * k(see ? 8 : 3);
+      pitch += (KG.clamp(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -0.45, 0.6) - pitch) * k(see ? 8 : 3);
+      const jolt = rT < 1.2 ? Math.sin(Math.min(1, rT / 0.16) * Math.PI / 2) * Math.exp(-rT * 5) : 0; // irkilme
+      const shake = rShake && rT > 2.7 && rT < 4.3 ? Math.sin((rT - 2.7) * 11) * 0.13 * Math.sin((rT - 2.7) / 1.6 * Math.PI) : 0; // "yine mi" diye baş sallar
+      head.rotation.set(pitch - 0.08 - jolt * 0.28, yaw - ROT + shake, 0.12); // baş hafif geride, yastığa dayalı (yaw dünya açısı; kök düğümün dönüşü çıkarılır)
       // Göz kırpma
       blinkT -= dt;
       if (blinkT <= 0) { blink = 0.14; blinkT = 2.5 + Math.random() * 3.5; }
       if (blink > 0) blink -= dt;
-      lidNow += ((blink > 0 ? 0 : 1) - lidNow) * k(26); setLids(lidNow);
+      if (wow !== (M.face.diffuseTexture === faceWow)) { M.face.diffuseTexture = wow ? faceWow : faceTex; if (!wow) blink = 0.14; } // yüz göz kırparken eski hâline döner
+      lidNow += ((blink > 0 ? 0 : wow ? 1.22 : 1) - lidNow) * k(26); setLids(lidNow);
       // Sevme: sol el Sele'nin sırtını okşar. Kadeh hafifçe sallanır.
       if (petT > 0) petT -= dt;
       petArm(dt, petT > 0, spine);
-      rEl.rotation.z = Math.sin(t * 0.5) * 0.025;
+      rEl.rotation.z = Math.sin(t * 0.5) * 0.025 + jolt * 0.16 * Math.cos(rT * 22);
     }
-    return { meshes, update, lap, head: headC, center: WP(0.5, 0.6, 1.42), pet(sec) { petT = Math.max(petT, sec || 2.2); } };
+    // at: düşen eşyanın yeri (canlı Vector3: eşya yuvarlanırsa gözüyle izler); shake: sonunda baş sallasın
+    function startle(at, shake) { if (rT < 0.6) return; rT = 0; rAt = at; rShake = !!shake; blink = 0.1; }
+    return { meshes, update, startle, get wow() { return rT < 4.6; }, lap, head: headC, center: WP(0.5, 0.6, 1.42), pet(sec) { petT = Math.max(petT, sec || 2.2); } };
   };
 })();
