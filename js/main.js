@@ -373,7 +373,7 @@ window.KG.start = function () {
     const t = cat.target;
     if (t && started && !cat.jump) {
       marker.setEnabled(true);
-      marker.position.set(t.x, t.y + 0.012, t.z);
+      marker.position.set(t.x, t.y + (Math.abs(t.y - 0.82) < 0.001 ? 0.045 : 0.012), t.z); // kanepe sırtının minderi çarpışma kutusundan 3.5 cm yüksek, halka içinde kalmasın
       const pulse = 1 + 0.12 * Math.sin(performance.now() * 0.008);
       marker.scaling.set(pulse, 1, pulse);
     } else marker.setEnabled(false);
