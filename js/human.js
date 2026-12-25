@@ -164,12 +164,44 @@
     const Re = add(Rs, [0.06, -0.26, -0.05]), Rw = add(Re, [0.183, 0.146, -0.061]);
     const Le = add(Ls, [0.153, -0.229, 0.031]), Lw = [Pv[0] + 0.05, 0.69, 1.5];
     build(k => k.loft(armRings(Rs, Re, UP), { seg: 14, sub: 2 }), 'basakArmR', M.skin);
-    // Sol kol omuz düğümüne bağlı: severken omuz ve dirsek birlikte Sele'ye uzanır (aşağıda poseArm)
-    const lSh = node('basakLS', null, Ls);
-    build(k => k.loft(armRings(Ls, Le, UP), { seg: 14, sub: 2 }), 'basakArmL', M.skin).setParent(lSh);
     const rf = nrm([0.85, 0.35, -0.25]);
     const rEl = forearm('basakRE', Re, Rw, rf, [0, -0.5, -0.86], 1.0, 1);
-    const lEl = forearm('basakLE', Le, Lw, [0.95, -0.05, -0.3], [0, 1, 0], 0.28, -1);
+    // Sol kol omuzdan avuca tek parça ve kemikli (dirsekte, bilekte ek yeri görünmesin), parmaklar ayrı düğümlerde.
+    // Düğümler: omuz (lSh), dirsek (lEl), ön kolun bileğe yakın ucu (lTw: elin dönüşü ön kol boyunca dağılır), bilek (lHd)
+    const basis = (dir, up) => { // +z = dir, +y = up'a en yakın dik yön
+      const z = dir.normalizeToNew(), y = up.subtract(z.scale(BABYLON.Vector3.Dot(up, z))).normalize();
+      return BABYLON.Quaternion.RotationQuaternionFromAxis(BABYLON.Vector3.Cross(y, z), y, z);
+    };
+    const handRest = basis(V(0.95, -0.05, -0.3), V(0, 1, 0));
+    const armN = node('basakArmN', null, [0, 0, 0]), lSh = node('basakLS', armN, Ls), lEl = node('basakLE', armN, Le), lTw = node('basakLT', armN, Le), lHd = node('basakLHand', armN, Lw), fingers = [];
+    lHd.rotationQuaternion = handRest.clone();
+    const armSk = new BABYLON.Skeleton('basakArmSk', 'basakArmSk', scene);
+    const AL1 = BABYLON.Vector3.Distance(V(...Ls), V(...Le)), AL2 = BABYLON.Vector3.Distance(V(...Le), V(...Lw));
+    // Mesh düz uzanmış kol olarak kurulur (yerel +z boyunca), pozu düğümler verir: bükülü kurulursa dirsekte katlanır
+    [[lSh, 0], [lEl, AL1], [lTw, AL1], [lHd, AL1 + AL2]].forEach(([n, z]) => { new BABYLON.Bone(n.name, armSk, null, BABYLON.Matrix.Translation(0, 0, z)).linkTransformNode(n); });
+    {
+      const rings = [
+        ...[[-0.12, 0.046, 0], [0, 0.06, 0], [0.3, 0.051, 0], [0.7, 0.044, 0], [0.88, 0.04, 0.12]].map(([t, q, e]) => ({ p: [0, 0, AL1 * t], rx: q, ry: q, w: [[0, 1 - e], [1, e]] })),
+        { p: [0, 0, AL1], rx: 0.0375, ry: 0.0375, w: [[0, 0.5], [1, 0.5]] },
+        ...[[0.14, 0.0375, 0.12, 0], [0.3, 0.0365, 0, 0.2], [0.6, 0.031, 0, 0.65], [0.85, 0.0255, 0, 1]].map(([t, q, u, tw]) => ({ p: [0, 0, AL1 + AL2 * t], rx: q, ry: q, w: [[0, u], [1, (1 - u) * (1 - tw)], [2, (1 - u) * tw]] })),
+        { p: [0, 0, AL1 + AL2], rx: 0.0245, ry: 0.021, w: [[2, 0.5], [3, 0.5]] },
+        ...[[0.022, 0.028, 0.0175], [0.045, 0.036, 0.0145], [0.07, 0.038, 0.0125], [0.088, 0.037, 0.0105], [0.097, 0.033, 0.0065], [0.1, 0.018, 0.002]].map(([z, a, b]) => ({ p: [0, 0, AL1 + AL2 + z], rx: a, ry: b, w: [[3, 1]] })),
+      ];
+      const k = new KG.MeshKit(); k.loft(rings, { seg: 16, sub: 3, side: [1, 0, 0] });
+      const m = k.build('basakArmL', scene, { material: M.skin, skeleton: armSk }); m.parent = armN; meshes.push(m);
+    }
+    const finger = (o, rings) => { // o: parmak kökü (el koordinatı); rings köke göre
+      const n = node('basakLFinger', lHd, o), e = rings[rings.length - 1], b = rings[rings.length - 2], l = Math.hypot(e.p[0] - b.p[0], e.p[1] - b.p[1], e.p[2] - b.p[2]);
+      const tip = (d, q) => ({ p: [0, 1, 2].map(i => e.p[i] + (e.p[i] - b.p[i]) / l * e.rx * d), rx: e.rx * q, ry: e.rx * q }); // yuvarlak parmak ucu
+      build(k => k.loft([...rings, tip(0.5, 0.86), tip(0.85, 0.52), tip(1, 0.1)], { seg: 10, sub: 2 }), 'basakLFingerM', M.skin, n);
+      fingers.push({ n, o, pts: rings.filter(q => q.p[2] > 0.005 && q.ry > 0.005).map(q => ({ p: q.p, r: q.ry })) });
+    };
+    [[0.027, 0.058], [0.009, 0.07], [-0.009, 0.074], [-0.027, 0.064]].forEach(([x, len]) => {
+      const L = len / 3, rings = [{ p: [0, -0.002, -0.026], rx: 0.004, ry: 0.004 }, { p: [0, -0.001, -0.013], rx: 0.0078, ry: 0.0078 }, { p: [0, 0, 0], rx: 0.0086, ry: 0.0086 }]; let y = 0, z = 0, a = 0.17;
+      for (let j = 0; j < 3; j++) { y -= Math.sin(a) * L; z += Math.cos(a) * L; rings.push({ p: [0, y, z], rx: 0.008 - j * 0.0008, ry: 0.008 - j * 0.0008 }); a += 0.28; }
+      finger([x, 0, 0.088], rings);
+    });
+    finger([-0.029, -0.004, 0.03], [{ p: [0.014, 0.001, -0.022], rx: 0.006, ry: 0.006 }, { p: [0, 0, 0], rx: 0.011, ry: 0.011 }, { p: [-0.02, -0.009, 0.032], rx: 0.0095, ry: 0.0095 }, { p: [-0.02, -0.02, 0.062], rx: 0.008, ry: 0.008 }]);
 
     // İnci bileklik: kadehi tutan bilekte
     {
@@ -354,7 +386,7 @@
     const rootN = new BABYLON.TransformNode('basakRoot', scene);
     rootN.rotation.y = ROT; rootN.position.set(SO.cx, 0, SO.cz);
     meshes.filter(m => !m.parent).forEach(m => { m.parent = rootN; });
-    head.parent = rootN; lSh.parent = rootN; lEl.parent = rootN; rEl.parent = rootN;
+    head.parent = rootN; armN.parent = rootN; rEl.parent = rootN;
     const WP = (x, y, z) => V(SO.cx - z, y, x + SO.cz);
     const wbox = (x0, y0, z0, x1, y1, z1, o) => world.addBox(SO.cx - z1, y0, x0 + SO.cz, SO.cx - z0, y1, x1 + SO.cz, o);
     wbox(-0.24, 0.46, 1.2, 0.36, 1.05, 1.66, { jump: false, name: 'basak' });
@@ -364,53 +396,105 @@
 
     // ---------- Sol kol: Sele'yi sevme (kök düğüm koordinatlarında iki kemikli IK) ----------
     const V3 = BABYLON.Vector3, Q4 = BABYLON.Quaternion, UPV = V(0, 1, 0);
-    const SH = V(...Ls), E0 = V(...Le), palm0 = V(...Lw).add(V(0.95, -0.05, -0.3).normalize().scale(0.06)); // avuç içi
-    const L1 = V3.Distance(SH, E0), L2 = V3.Distance(E0, palm0), POLE = V(-0.15, -0.5, 0.85); // severken dirsek dışa ve aşağı bakar
-    const basis = (dir, up) => { // +z = dir, +y = up'a en yakın dik yön
-      const z = dir.normalizeToNew(), y = up.subtract(z.scale(V3.Dot(up, z))).normalize();
-      return Q4.RotationQuaternionFromAxis(V3.Cross(y, z), y, z);
-    };
-    const upInv = Q4.Inverse(basis(E0.subtract(SH), UPV)), foreInv = Q4.Inverse(basis(palm0.subtract(E0), UPV));
-    // Avucu P noktasına götürür; up: elin sırtının baktığı yön; w = 0 iken tam olarak dinlenme duruşu
-    function poseArm(P, up, w) {
-      const d = P.subtract(SH), D = KG.clamp(d.length(), Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.985), u = d.normalizeToNew();
-      const pole = V3.Lerp(E0.subtract(SH).normalize(), POLE, w), side = pole.subtract(u.scale(V3.Dot(pole, u))).normalize();
+    const SH = V(...Ls), E0 = V(...Le), W0 = V(...Lw);
+    const L1 = V3.Distance(SH, E0), L2 = V3.Distance(E0, W0), POLE = V(-0.15, -0.2, 0.35); // severken dirsek dışa ve aşağı bakar
+    const ELBOW_Y = 0.82, REACH = (L1 + L2) * 0.985, PALM = 0.06; // bilekten avuç ortasına
+    const swing = new Q4();
+    // Bileği W noktasına götürür; w = 0 iken tam olarak dinlenme duruşu. Dönen: bileğin gerçekten vardığı yer
+    function poseArm(W, up, w) {
+      const d = W.subtract(SH), D = KG.clamp(d.length(), Math.abs(L1 - L2) + 0.01, REACH), u = d.normalizeToNew();
       const c = KG.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1);
-      const E = SH.add(u.scale(L1 * c)).add(side.scale(L1 * Math.sqrt(1 - c * c))), H = SH.add(u.scale(D));
-      lSh.rotationQuaternion = basis(E.subtract(SH), UPV).multiply(upInv);
-      lEl.position.copyFrom(E); lEl.rotationQuaternion = basis(H.subtract(E), up).multiply(foreInv);
+      const pole = V3.Lerp(E0.subtract(SH).normalize(), POLE, w), H = SH.add(u.scale(D));
+      let E;
+      for (let i = 0; i < 40; i++) { // dirsek yandaki mindere girmesin: gerekirse yukarıdan geçer
+        const side = pole.subtract(u.scale(V3.Dot(pole, u))).normalize();
+        E = SH.add(u.scale(L1 * c)).add(side.scale(L1 * Math.sqrt(1 - c * c)));
+        if (E.y >= E0.y + (ELBOW_Y - E0.y) * w) break;
+        pole.y += 0.04;
+      }
+      lSh.rotationQuaternion = basis(E.subtract(SH), UPV);
+      const fd = H.subtract(E).normalize();
+      Q4.FromUnitVectorsToRef(E.subtract(SH).normalize(), fd, swing);
+      lEl.position.copyFrom(E); lEl.rotationQuaternion = swing.multiply(lSh.rotationQuaternion);
+      lTw.position.copyFrom(E); lTw.rotationQuaternion = basis(fd, up);
+      lHd.position.copyFrom(H);
     }
-    const BACK = 0.068, spineP = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)]; // sırtın omurga düğümlerinden yüksekliği
+    // Sele'nin gövdesi (kürk dahil): omurga boyunca yuvarlak kesitli boru, kafa, butlar ve omuzlar.
+    // spineP (main.js, catSpine sırası): kalça, bel, sırt, ense, kafa; sonra ikişer ikişer but, but, omuz, omuz
+    const spineP = Array.from({ length: 13 }, () => V(0, 0, 0)), latP = V(0, 0, 1), RB = 0.066, RS = 0.01, RH = 0.074, LIMB = [0.076, 0.076, 0.05, 0.05];
+    const segDist = (p, a, b) => { const ab = b.subtract(a), t = KG.clamp(V3.Dot(p.subtract(a), ab) / Math.max(ab.lengthSquared(), 1e-8), 0, 1); return p.subtract(a.add(ab.scale(t))); };
+    const radius = v => RB + RS * Math.abs(V3.Dot(v, latP)); // yanlar sırttan geniş
+    function skinDist(p) { // yüzeye uzaklık (eksi: içeride)
+      let m = Math.min(V3.Distance(p, spineP[4]) - RH, V3.Distance(p, spineP[0]) - 0.084);
+      for (let i = 0; i < 3; i++) {
+        const v = segDist(p, spineP[i], spineP[i + 1]), l = v.length(); m = Math.min(m, l - radius(v.scale(1 / Math.max(l, 1e-6))));
+      }
+      for (let i = 0; i < 4; i++) m = Math.min(m, segDist(p, spineP[5 + i * 2], spineP[6 + i * 2]).length() - LIMB[i]);
+      return m;
+    }
     // Sele'nin sırtındaki nokta (u: 0 kalça, 1 ense) ve oradaki yüzeyin yönü
     function backAt(u) {
       const f = KG.clamp(u, 0, 0.999) * 3, i = f | 0, a = spineP[i], b = spineP[i + 1], ax = b.subtract(a).normalize();
       const n = UPV.subtract(ax.scale(ax.y)); if (n.length() < 0.2) n.copyFromFloats(-1, 0.3, 0); // dik oturunca bile bir yön olsun
       n.normalize();
-      const q = V3.Lerp(a, b, f - i), away = V3.Dot(n, q.subtract(SH).normalize());
-      if (away > 0) { // sırtı öbür tarafta (yüzü Başak'a dönük oturuyor): el gövdeden geçmesin, kendi yanındaki böğrünü okşar
-        const l = V3.Cross(ax, n); if (l.z < 0) l.scaleInPlace(-1);
-        V3.LerpToRef(n, l, Math.min(1, away * 4), n); n.normalize();
+      const q = V3.Lerp(a, b, f - i), toQ = q.subtract(SH).normalize(), away = V3.Dot(n, toQ);
+      if (away > 0.2) { // sırtı öbür tarafta (yüzü Başak'a dönük oturuyor): el gövdeden geçmesin, kendi yanındaki böğrünü okşar
+        const l = V3.Cross(ax, n); if (V3.Dot(l, toQ) > 0) l.scaleInPlace(-1);
+        V3.LerpToRef(n, l, Math.min(1, (away - 0.2) * 4), n); n.normalize();
       }
-      return { p: q.add(n.scale(BACK)), n };
+      const p = q.add(n.scale(radius(n)));
+      for (let i = 0; i < 3; i++) p.addInPlace(n.scale(Math.max(0, -skinDist(p)))); // but ya da omuz çıkıntısının üstüne
+      return { p, n };
     }
-    let petP = 0, petW = 0; const hand0 = palm0.clone(), handN = V(0, 1, 0);
+    const tmpP = V(0, 0, 0), tmpQ = V(0, 0, 0);
+    // El koordinatındaki nokta (parmak kökü o, kökün etrafında ang kadar bükülü) -> kök düğüm koordinatı
+    function handPoint(o, p, ang) {
+      const c = Math.cos(ang), n = Math.sin(ang); tmpP.copyFromFloats(o[0] + p[0], o[1] + p[1] * c - p[2] * n, o[2] + p[1] * n + p[2] * c);
+      return tmpP.rotateByQuaternionToRef(lHd.rotationQuaternion, tmpQ).add(lHd.position);
+    }
+    // Parmak yüzeye değene kadar kapanır, içine girmez
+    function fingerAngle(f) {
+      let lo = -0.75, hi = 0.75;
+      for (let i = 0; i < 7; i++) { const m = (lo + hi) / 2; if (f.pts.every(q => skinDist(handPoint(f.o, q.p, m)) > q.r * 0.8)) lo = m; else hi = m; }
+      return lo;
+    }
+    const PALMPT = [[0.032, -0.008, 0.05], [-0.032, -0.008, 0.05], [0, -0.013, 0.06], [0, -0.018, 0.02], [0, -0.02, 0], [0, -0.006, 0.088]];
+    let petP = 0, petW = 0; const hand0 = W0.clone(), handN = V(0, 1, 0), handQ = handRest.clone();
     function petArm(dt, on, spine) {
       petW += KG.clamp((on ? 1 : 0) - petW, -1.8 * dt, 1.8 * dt); // yaklaşık yarım saniyede kalkar ve iner
-      if (petW < 0.002) { petW = 0; petP = 0; hand0.copyFrom(palm0); handN.copyFrom(UPV); poseArm(palm0, UPV, 0); return; }
+      if (petW < 0.002) {
+        petW = 0; petP = 0; hand0.copyFrom(W0); handN.copyFrom(UPV); handQ.copyFrom(handRest); poseArm(W0, UPV, 0);
+        lHd.rotationQuaternion = handRest.clone(); fingers.forEach(f => { f.n.rotation.x = 0; }); return;
+      }
+      const low = spineP[3].y < 0.6;
       if (on && spine) {
         spine.forEach((n, i) => { const p = n.getAbsolutePosition(); spineP[i].copyFromFloats(p.z - SO.cz, p.y, SO.cx - p.x); });
+        const h = spineP[2].subtract(spineP[0]); latP.copyFromFloats(-h.z, 0, h.x); if (latP.lengthSquared() > 1e-6) latP.normalize();
         // Enseden kuyruğa okşar, sonra elini kaldırıp başa döner
         petP = (petP + dt * 0.5) % 1;
         const down = petP < 0.68, q = down ? petP / 0.68 : (petP - 0.68) / 0.32, e = q * q * (3 - 2 * q);
-        const g = backAt(down ? 0.92 - 0.84 * e : 0.08 + 0.84 * e), T1 = g.p.add(g.n.scale(down ? 0 : 0.05 * Math.sin(Math.PI * q)));
-        if (spineP[3].y < 0.6) { // Sele yerde: kol kendi gövdesinden geçmesin, eli kucağının üstünden ona uzanır
+        const g = backAt(down ? 0.8 - 0.72 * e : 0.08 + 0.72 * e), T1 = g.p.add(g.n.scale(0.013 + (down ? 0 : 0.05 * Math.sin(Math.PI * q))));
+        if (low) { // Sele yerde: kol kendi gövdesinden geçmesin, eli kucağının üstünden ona uzanır
           T1.copyFromFloats(KG.clamp(T1.x, 0.4, 0.62), 0.84, 1.3); g.n.copyFrom(UPV);
           T1.y += 0.025 * Math.sin(petP * Math.PI * 4);
         }
-        const k = 1 - Math.exp(-12 * dt); V3.LerpToRef(hand0, T1, k, hand0); V3.LerpToRef(handN, g.n, k, handN);
+        const k = 1 - Math.exp(-12 * dt); V3.LerpToRef(handN, g.n, k, handN);
+        const fd = T1.subtract(SH); fd.subtractInPlace(g.n.scale(V3.Dot(fd, g.n))).normalize(); // parmaklar yüzeye paralel, omuzdan uzağa
+        Q4.SlerpToRef(handQ, basis(fd, g.n), k, handQ);
+        V3.LerpToRef(hand0, T1.subtract(fd.scale(PALM)), k, hand0);
       }
-      const w = petW * petW * (3 - 2 * petW), P = V3.Lerp(palm0, hand0, w); P.y += 0.1 * Math.sin(Math.PI * w); // bacağa sürtmeden kalkar
-      poseArm(P, V3.Lerp(UPV, handN, w), w);
+      const w = petW * petW * (3 - 2 * petW), W = V3.Lerp(W0, hand0, w); W.y += 0.1 * Math.sin(Math.PI * w); // bacağa sürtmeden kalkar
+      lHd.rotationQuaternion = Q4.Slerp(handRest, handQ, w);
+      if (!low) for (let i = 0; i < 3; i++) { // kolun yettiği yerde kalsın; avuç ve hafif kalkık parmaklar içeri girmesin
+        const d = W.subtract(SH), l = d.length(); if (l > REACH) W.copyFrom(SH.add(d.scale(REACH / l)));
+        lHd.position.copyFrom(W); let m = 0;
+        for (const q of PALMPT) m = Math.min(m, skinDist(handPoint([0, 0, 0], q, 0)));
+        for (const f of fingers) for (const q of f.pts) m = Math.min(m, skinDist(handPoint(f.o, q.p, -0.4)) - q.r);
+        if (m > -0.001) break;
+        W.addInPlace(handN.scale(-m * w));
+      }
+      poseArm(W, V3.Lerp(UPV, handN, w), w);
+      fingers.forEach(f => { f.n.rotation.x = low ? 0 : fingerAngle(f) * w; });
     }
     petArm(0, false);
 

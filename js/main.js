@@ -253,7 +253,7 @@ window.KG.start = function () {
     $('iosFullClose').addEventListener('click', () => $('iosFull').classList.add('hidden'));
   } else if (!canFull) $('btnFull').style.display = 'none';
 
-  const catSpine = ['hips', 'sp1', 'sp2', 'neck'].map(n => catVis.J[n].node); // Başak'ın eli bu çizgiyi izler
+  const catSpine = ['hips', 'sp1', 'sp2', 'neck', 'head', 'thighL', 'shinL', 'thighR', 'shinR', 'upL', 'foreL', 'upR', 'foreR'].map(n => catVis.J[n].node); // Başak'ın eli bu çizgiyi izler
   let started = false;
   $('btnStart').addEventListener('click', () => {
     started = true;
