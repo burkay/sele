@@ -50,7 +50,8 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
   - Kolyeler düz halka (torus) olmaz, havada durur: `necklace(...)` zinciri `chestF(s, z)` ile göğüs yüzeyine yatırır.
   - Yakın çekim için konsolda `basakHead` düğümünün dünya matrisinden kamera kur (yerel +z yüzün yönü).
   - Hareketsiz parçalar malzemeye göre birleştirilir (FPS); kafa (Sele'ye döner, göz kırpar) ve ön kollar (sevme, kadeh) ayrı düğümlerde. Kucak: x 0.36..1.24, y 0.55..0.72.
-  - Sevme (`petArm`/`poseArm`): sol kol omuz + dirsek IK ile Sele'nin omurga düğümlerini (`catSpine`, main.js) izler; Sele'nin sırtı öbür taraftaysa böğrünü okşar, Sele yerdeyse el kucağın üstünden uzanır. Dinlenme duruşu `w = 0`.
+  - Sevme (`petArm`/`poseArm`): sol kol omuzdan avuca tek parça kemikli mesh (`basakArmL`; düz uzanmış kurulur, bükülü kurulursa dirsekte katlanır), parmaklar ayrı düğümlerde. Omuz + dirsek IK bileği Sele'nin omurgasına (`catSpine`, main.js) götürür; Sele'nin sırtı öbür taraftaysa böğrünü okşar, Sele yerdeyse el kucağın üstünden uzanır. Dinlenme duruşu `w = 0`.
+  - Sevme eli içeri girmez: `skinDist` Sele'nin gövdesini omurga borusu + kafa + kalça + but/omuz kapsülleriyle yaklaşık hesaplar; avuç ona göre yükselir, her parmak yüzeye değene kadar kapanır (`fingerAngle`). Sele'nin gövde ölçüsü ya da pozları değişirse `RB`, `RH`, `LIMB` yarıçaplarını yeniden ölç. Dirsek `ELBOW_Y` ile yandaki minderin üstünden geçer.
   - Stilize kalsın: fotoğraf gerçekliğine yaklaştırma, karikatürleştirme; görünüş değişikliklerini kullanıcıya sor.
 - `js/controls.js`: klavye/fare + yüzen joystick ve butonlar.
 - `js/camera.js`: takip kamerası; `metadata.camBlock` olan parçalara çarpınca yaklaşır.
