@@ -364,7 +364,7 @@ window.KG.start = function () {
     const outside = cat.pos.z < -4.15;
     if (outside !== wasOutside) { wasOutside = outside; sun.excludedMeshes = outside ? sunOff.concat(catLit) : sunOff; }
     if (cat.pos.z < -4.7) completeTask('out', 'Sele dışarıda! Koridor baştan sona senin 🐾');
-    if (cat.pos.z < -13.2) completeTask('corridorEnd', 'Koridorun sonu. Bu kapıdan yemek kokusu geliyor 🚪');
+    if (cat.pos.z < -15.2) completeTask('corridorEnd', 'Koridorun sonu. Komşunun kapısından yemek kokusu geliyor 🚪');
     // Ayna: önünde durup aynaya bakınca (yaklaşık 1 sn)
     const mr = apt.mirror, facingMirror = Math.sin(cat.yaw) > 0.6;
     if (cat.pos.y < 0.1 && cat.pos.x > mr.x - 1.1 && cat.pos.z > mr.z0 && cat.pos.z < mr.z1 && facingMirror && cat.speed < 0.4) mirrorT += dt; else mirrorT = 0;

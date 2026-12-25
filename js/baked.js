@@ -40,10 +40,10 @@
     getCustomCode(t) {
       return t === 'vertex' ? { CUSTOM_VERTEX_DEFINITIONS: 'attribute vec2 lmuv; varying vec2 vKg;', CUSTOM_VERTEX_MAIN_END: 'vKg = lmuv;' } : {
         CUSTOM_FRAGMENT_DEFINITIONS: 'uniform sampler2D kgLm; varying vec2 vKg;',
-        // asansör kapısının (js/story.js) ve gömülü yangın kapısının (js/corridor.js) yeri duvardan kesilir
+        // gömülü yangın kapısının (js/corridor.js) yeri duvardan kesilir
         CUSTOM_FRAGMENT_MAIN_BEGIN: `
           #ifdef KGHOLE
-          if (vPositionW.x > 3.53 && vPositionW.x < 3.63 && (abs(vPositionW.z + 6.) < .5 || abs(vPositionW.z - (${KG.LIFTZ.toFixed(2)})) < .5) && vPositionW.y < 2.1) discard;
+          if (vPositionW.x > 3.53 && vPositionW.x < 3.63 && abs(vPositionW.z + 6.) < .5 && vPositionW.y < 2.1) discard;
           #endif`,
         CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
           vec3 kgC = texture2D(kgLm, vKg).rgb; vec3 kgE = kgC * kgC * kgP.x + vec3(.035, .034, .032);
@@ -76,9 +76,86 @@
     m_doorg: { r: 0.5 }, m_jamb: { r: 0.45 }, m_door: { r: 0.4 }, m_rad: { r: 0.35 }, m_pot: { r: 0.2 }, m_terra: { r: 0.85 }, m_bowl: { r: 0.5 }, m_orange: { r: 0.45 }, m_plant: { r: 0.45 }, m_plant2: { r: 0.45 },
   };
 
-  // Koridorda sonradan değişen hazır parçalar [malzeme, z0, z1, x0]: çizilmez, yerlerini js/corridor.js ve asansör (js/story.js) alır
-  KG.LIFTZ = -9.15; // asansör kapısının ortası
-  const DROP = [['m_xsteel', -6.7, -5.1, 3.4], ['m_xsteel', -8.95, -8.6, 3.4], ['m_xdoor', -9.8, -8.5, 3.4], ['m_xred', -5.1, -4.7, 3.4], ['m_xexit', -5.1, -4.9, 2.5], ['m_xlight', -13.3, -5.2, 2.4]];
+  // Bina koridorunun planı (metre). Kapıdan çıkınca -z'ye yürünür, sol +x: yangın kapısı (z -6), asansör alanı (x 3.6..LX, z L0..L1),
+  // sağda komşu kapısı (z -15.95), sonda düz duvar. Alanın öbür ucu
+  // ikinci bir koridora açılır (x LX..LX+1.6, z F0..F1): iki uçta ve uçlara yakın yan duvarda birer daire kapısı. lifts: alanın solundaki üç asansör; lift: sağdaki, açılan asansör (js/story.js).
+  KG.CORR = { end: -17.2, L0: -12.5, L1: -10.1, LX: 8.2, F0: -17.5, F1: -5.1, CH: 2.5, lifts: [4.6, 6.0, 7.4], lift: 5.0 };
+  // Işık eski, kısa plana göre hesaplandı. Koridorun zemini, tavanı, duvarları ve süpürgelikleri `corrShell` içinde yeniden kurulur ve ışığını
+  // eski koridorun aynı görünen yerinden alır (lambalar 2.4 m arayla: kaydırma hep bunun katı). Aşağıdaki eski parçalar çizilmez [malzeme, z0, z1, x0]
+  const DROP = [['m_xsteel', -6.7, -5.1, 3.4], ['m_xsteel', -8.95, -8.6, 3.4], ['m_xdoor', -9.8, -8.5, 3.4], ['m_xwhite', -9.8, -8.5, 3.4], ['m_xred', -5.1, -4.7, 3.4], ['m_xexit', -5.1, -4.9, 2.5], ['m_xlight', -13.3, -5.2, 2.4],
+    ['m_xsteel', -14.3, -14, 0], ['m_xdoor', -14.3, -14, 0], ['m_xwhite', -14.3, -14, 0]];
+  const SHELL = /^m_x(wall|ceil|carpet|skirt)$/, NDOOR = -4.8; // komşu kapısı bu kadar ileri kaydırılır
+  // Yeni yerdeki x ya da z -> eski koridorda lambaya uzaklığı aynı olan z (asansör alanı: lambalar x 4.7 ve 7.1; öbür koridor: ortadan 2.4 m arayla)
+  const LOBM = 5.9, lobbyZ = x => -9.2 + Math.abs(x - LOBM);
+  const farZ = z => { const d = Math.abs(z + 11.3); return d > 3.8 ? -14.2 + Math.max(0, 6.2 - d) : d > 2.4 ? -8 - (d - 2.4) : -8 - d; };
+  function corrShell(src, door, make, scene) {
+    const C = KG.CORR, H = C.CH, B = new Map();
+    // Eski yüzeyde (a, b) koordinatından doku koordinatlarına doğrusal geçiş
+    const fit = (mat, ok, ia, ib) => {
+      const p = src[mat], v = []; for (let i = 0; i < p.pos.length / 3; i++) if (ok(p.nrm[i * 3], p.nrm[i * 3 + 1])) v.push(i);
+      const A = i => p.pos[i * 3 + ia], D = i => p.pos[i * 3 + ib], o = v[0], q = v.find(i => Math.abs(A(i) - A(o)) > 0.5 && Math.abs(D(i) - D(o)) < 0.01), r = v.find(i => Math.abs(D(i) - D(o)) > 0.5 && Math.abs(A(i) - A(o)) < 0.01);
+      return key => (a, b) => [0, 1].map(k => { const t = p[key], f = i => t[i * 2 + k]; return f(o) + (f(q) - f(o)) * (a - A(o)) / (A(q) - A(o)) + (f(r) - f(o)) * (b - D(o)) / (D(r) - D(o)); });
+    };
+    const R = fit('m_xwall', x => x > 0.9, 2, 1), W = fit('m_xwall', x => x < -0.9, 2, 1), F = fit('m_xcarpet', (x, y) => y > 0.9, 0, 2), T = fit('m_xceil', (x, y) => y < -0.9, 0, 2);
+    // Dörtgen: at(a, b) konum, lm(a, b) ışık, uv(a, b) malzeme dokusu
+    const quad = (mat, n, a0, a1, b0, b1, at, lm, uv) => {
+      if (!B.has(mat)) B.set(mat, { p: [], n: [], u: [], l: [], i: [] }); const g = B.get(mat), k = g.p.length / 3, c = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]], q = c.map(v => at(...v));
+      q.forEach((v, i) => { g.p.push(...v); g.n.push(...n); g.l.push(...lm(...c[i])); g.u.push(...uv(...c[i])); });
+      const e = q[1].map((v, i) => v - q[0][i]), f = q[3].map((v, i) => v - q[0][i]), z = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2];
+      g.i.push(...(z < 0 ? [k, k + 1, k + 2, k, k + 2, k + 3] : [k, k + 2, k + 1, k, k + 3, k + 2]));
+    };
+    // Duvar: ax 'z' ise x = c düzleminde z boyunca, 'x' ise z = c düzleminde x boyunca; dir içeriye bakan yön. holes: [s0, s1] kapı boşlukları (2.1 m)
+    const wall = (ax, c, dir, s0, s1, S, map, holes = []) => {
+      const n = ax === 'z' ? [dir, 0, 0] : [0, 0, dir], at = d => (s, y) => ax === 'z' ? [c + dir * d, y, s] : [s, y, c + dir * d], lm = S('lm'), uv = R('uv');
+      const put = (a, b, y0, y1) => quad('m_xwall', n, a, b, y0, y1, at(0), (s, y) => lm(map(s), y), uv);
+      let a = s0; for (const h of [...holes, [s1, s1]]) {
+        if (h[0] > a) {
+          put(a, h[0], 0, H);
+          quad('m_xskirt', n, a, h[0], 0, 0.09, at(0.012), (s, y) => lm(map(s), 0.05 + y), uv);
+          quad('m_xskirt', [0, 1, 0], a, h[0], 0, 0.012, (s, d) => at(d)(s, 0.09), s => lm(map(s), 0.14), uv);
+        }
+        if (h[1] > h[0]) put(h[0], h[1], 2.1, H); a = h[1];
+      }
+    };
+    const id = z => z, sh = d => z => z + d, mid = x => -8.4 - (x - 2) * 0.5;
+    wall('z', 2, 1, -10.4, -4.2, R, id); wall('z', 2, 1, -12.6, -10.4, R, sh(2.4)); wall('z', 2, 1, C.end, -12.6, R, sh(4.8));
+    wall('z', 3.6, -1, -8.2, -4.2, W, id); wall('z', 3.6, -1, C.L1, -8.2, W, sh(-2.4)); wall('z', 3.6, -1, -14.6, C.L0, W, sh(2.4)); wall('z', 3.6, -1, C.end, -14.6, W, sh(4.8));
+    wall('x', C.end, 1, 2, 3.6, R, mid);
+    const l3 = C.lifts.map(x => [x - 0.5, x + 0.5]), one = [[C.lift - 0.5, C.lift + 0.5]];
+    const cut = LOBM, part = (hs, a, b) => hs.map(h => [Math.max(a, h[0]), Math.min(b, h[1])]).filter(h => h[1] > h[0]);
+    for (const [z, d, hs] of [[C.L1, -1, l3], [C.L0, 1, one]]) for (const [a, b] of [[3.6, cut], [cut, C.LX]]) wall('x', z, d, a, b, R, lobbyZ, part(hs, a, b));
+    // Öbür koridor: yan duvarlar, iki uç; ışık eşlemesinin değiştiği yerlerden bölünür
+    const zm = (C.L0 + C.L1) / 2, X0 = C.LX, X1 = C.LX + 1.6, br = [-6.2, -3.8, -2.4, -1.2, 0, 1.2, 2.4, 3.8, 6.2].map(v => zm + v);
+    for (let i = 1; i < br.length; i++) {
+      const a = br[i - 1], b = br[i], far = z => farZ(Math.min(b - 1e-4, Math.max(a + 1e-4, z))), open = a >= C.L0 - 1e-6 && b <= C.L1 + 1e-6; if (!open) wall('z', X0, 1, a, b, R, far); wall('z', X1, -1, a, b, R, far);
+      for (const [mat, y, S] of [['m_xcarpet', 0, F], ['m_xceil', H, T]]) for (const [x0, x1] of [[X0, X0 + 0.8], [X0 + 0.8, X1]])
+        quad(mat, [0, y ? -1 : 1, 0], x0, x1, a, b, (x, z) => [x, y, z], (x, z) => S('lm')(open && x0 === X0 ? (y ? 3.25 : 2.8) : 2 + X1 - x, far(z)), S('uv'));
+    }
+    wall('x', C.F0, 1, X0, X1, R, x => mid(x - 6.2)); wall('x', C.F1, -1, X0, X1, R, x => mid(x - 6.2));
+    // Dört daire kapısı: komşu kapısının kopyası, duvarın içeri bakan yönüne (nx, nz) döndürülür
+    for (const [cx, cz, nx, nz] of [[X0 + 0.8, C.F0, 0, 1], [X1, C.F0 + 2.2, -1, 0], [X0 + 0.8, C.F1, 0, -1], [X1, C.F1 - 2.2, -1, 0]]) for (const mat in door) {
+      const p = door[mat], g = B.get(mat) || B.set(mat, { p: [], n: [], u: [], l: [], i: [] }).get(mat), k = g.p.length / 3, seen = new Map();
+      for (const v of p.idx) {
+        if (!seen.has(v)) {
+          seen.set(v, k + seen.size); const d = p.pos[v * 3] - 2, a = p.pos[v * 3 + 2] + 11.15 - NDOOR, n = p.nrm.subarray(v * 3, v * 3 + 3);
+          g.p.push(cx + nx * d - nz * a, p.pos[v * 3 + 1], cz + nz * d + nx * a); g.n.push(nx * n[0] - nz * n[2], n[1], nz * n[0] + nx * n[2]); g.u.push(p.uv[v * 2], p.uv[v * 2 + 1]); g.l.push(p.lm[v * 2], p.lm[v * 2 + 1]);
+        }
+        g.i.push(seen.get(v));
+      }
+    }
+    for (const [mat, y, S] of [['m_xcarpet', 0, F], ['m_xceil', H, T]]) {
+      const lm = S('lm'), uv = S('uv'), n = [0, y ? -1 : 1, 0], at = (x, z) => [x, y, z], q = (x0, x1, z0, z1, f) => quad(mat, n, x0, x1, z0, z1, at, f, uv), top = y ? -4.2 : -4;
+      q(2, 3.6, C.L1, top, lm); q(2, 2.8, C.L0, C.L1, (x, z) => lm(x, z + 2.4)); q(2.8, 3.6, C.L0, C.L1, (x, z) => lm(y ? 3.25 : 2.8, z + 2.4)); q(2, 3.6, C.end, C.L0, (x, z) => lm(x, z + 4.8));
+      for (const [x0, x1] of [[3.6, LOBM], [LOBM, C.LX]]) for (const s of [0, 1]) {
+        // duvara yakın 0.8 m eski koridorun 0.4 metresine sıkışır, lamba çevresi aynı kalır
+        for (const [d0, d1, e0, e1] of [[0, 0.8, 0, 0.4], [0.8, 1.2, 0.4, 0.8]]) q(x0, x1, s ? C.L1 - d1 : C.L0 + d0, s ? C.L1 - d0 : C.L0 + d1, (x, z) => lm(2 + e0 + ((s ? C.L1 - z : z - C.L0) - d0) / (d1 - d0) * (e1 - e0), lobbyZ(x)));
+      }
+    }
+    return [...B].map(([mat, g]) => {
+      const m = new BABYLON.Mesh('bk_corr_' + mat, scene), d = new BABYLON.VertexData(); d.positions = g.p; d.normals = g.n; d.uvs = g.u; d.indices = g.i; d.applyToMesh(m);
+      m.setVerticesBuffer(new BABYLON.VertexBuffer(scene.getEngine(), new Float32Array(g.l), 'lmuv', false, false, 2)); m.material = make(mat); m.isPickable = false; m.freezeWorldMatrix(); return m;
+    });
+  }
   KG.applyBaked = function (scene, M, merged) {
     const B = KG.baked, tex = (n, srgb, s) => {
       const t = new BABYLON.Texture(B[n], scene, false, true); t.name = n;
@@ -113,16 +190,24 @@
       pbr[name] = m; return m;
     }
     merged.forEach(s => { if (s.mesh.material !== M.mirror) s.mesh.setEnabled(false); }); // kamera ışını için bellekte kalır
-    const statics = merged.filter(s => s.mesh.material === M.mirror), plain = [];
+    const statics = merged.filter(s => s.mesh.material === M.mirror), plain = [], old = {}, door = {};
     const shadowMat = new BABYLON.StandardMaterial('m_shadow', scene); shadowMat.disableLighting = true;
     for (const p of B.json.parts) {
-      if (p.mat === 'm_mirror') continue;
+      if (p.mat === 'm_mirror' || (p.part === 'shadow' && SHELL.test(p.mat))) continue; // koridor güneşe gölge düşürmez, eski biçimi yolu kapatırdı
       const q = new Uint16Array(B.bin, p.p, p.nv * 3), n8 = new Int8Array(B.bin, p.n, p.nv * 3), pos = new Float32Array(p.nv * 3), nrm = new Float32Array(p.nv * 3);
       for (let i = 0; i < p.nv * 3; i++) { const a = i % 3; pos[i] = p.min[a] + q[i] / 65535 * (p.max[a] - p.min[a]); nrm[i] = n8[i] / 127; }
       const src = p.nv > 65535 ? new Uint32Array(B.bin, p.i, p.ni) : new Uint16Array(B.bin, p.i, p.ni), idx = src.slice();
       for (let i = 0; i < p.ni; i += 3) { idx[i + 1] = src[i + 2]; idx[i + 2] = src[i + 1]; }
+      if (p.part === 'room' && SHELL.test(p.mat)) {
+        const l = new Uint16Array(B.bin, p.l, p.nv * 2); old[p.mat] = { pos, nrm, uv: new Float32Array(B.bin, p.u, p.nv * 2), lm: Float32Array.from(l, v => v / 65535) }; continue;
+      }
+      if (/^m_x(white|door|steel)$/.test(p.mat)) for (let i = 0; i < p.nv; i++) if (pos[i * 3] < 2.2 && pos[i * 3 + 2] < -10.4 && pos[i * 3 + 2] > -11.9) pos[i * 3 + 2] += NDOOR;
       const drop = DROP.filter(d => d[0] === p.mat);
       if (drop.length) for (let i = 0; i < p.ni; i += 3) { const c = a => (pos[idx[i] * 3 + a] + pos[idx[i + 1] * 3 + a] + pos[idx[i + 2] * 3 + a]) / 3; if (drop.some(d => c(2) > d[1] && c(2) < d[2] && c(0) > d[3])) idx[i + 1] = idx[i + 2] = idx[i]; }
+      if (p.part === 'room' && /^m_x(white|door|steel)$/.test(p.mat)) {
+        const l = new Uint16Array(B.bin, p.l, p.nv * 2), keep = []; for (let i = 0; i < p.ni; i += 3) { const v = idx[i] * 3; if (idx[i + 1] !== idx[i] && pos[v] < 2.2 && pos[v + 2] < -14.5) keep.push(idx[i], idx[i + 1], idx[i + 2]); }
+        door[p.mat] = { pos, nrm, uv: new Float32Array(B.bin, p.u, p.nv * 2), lm: Float32Array.from(l, v => v / 65535), idx: keep };
+      }
       const mesh = new BABYLON.Mesh('bk_' + p.part + '_' + p.mat, scene), vd = new BABYLON.VertexData();
       vd.positions = pos; vd.normals = nrm; vd.indices = idx; if (p.u >= 0) vd.uvs = new Float32Array(B.bin, p.u, p.nv * 2); vd.applyToMesh(mesh);
       if (p.part === 'room') {
@@ -133,6 +218,7 @@
       mesh.isPickable = false; mesh.freezeWorldMatrix(); mesh.alwaysSelectAsActiveMesh = false;
       statics.push({ mesh, cast: !!p.cast && p.part !== 'un' });
     }
+    corrShell(old, door, make, scene).forEach(mesh => statics.push({ mesh, cast: false }));
     // Cam, tül ve stor: arkadan aydınlanır
     M.sheer.diffuseTexture = null; M.sheer.emissiveColor = BABYLON.Color3.FromHexString('#c9d0d4'); M.sheer.disableLighting = true; M.sheer.alpha = 0.62;
     M.blind.emissiveColor = BABYLON.Color3.FromHexString('#cfc8bb'); M.blind.disableLighting = true;
@@ -145,6 +231,9 @@
   // Her noktada 6 yönden gelen ışık var; Sele odada gezerken ışığı buna göre değişir.
   KG.ambientAt = function (x, y, z, out) {
     const P = KG.baked.json.probe, d = KG._pf || (KG._pf = new Uint8Array(KG.baked.probe)), nx = P.x.length, ny = P.y.length, nz = P.z.length;
+    if (z < -8 || (x > KG.CORR.LX && z < -4.2)) { // koridor sonradan uzadı, asansör alanı eklendi: ölçümler eski koridorun benzer yerinden
+      if (x > KG.CORR.LX) { z = farZ(z); x = 2 + Math.max(0, KG.CORR.LX + 1.6 - x); } else if (x > 3.6) { z = lobbyZ(x); x = 2.8; } else if (z < -12.6) z += 4.8; else if (z < -10.4) z += 2.4;
+    }
     const f = (v, a) => { const t = Math.max(0, Math.min(a.length - 1.001, (v - a[0]) / (a[1] - a[0]))), i = t | 0; return [i, t - i]; };
     const [ix, fx] = f(x, P.x), [iz, fz] = f(z, P.z), [iy, fy] = f(y, P.y);
     out = out || new Float32Array(18); out.fill(0);
