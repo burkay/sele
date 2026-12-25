@@ -86,6 +86,9 @@ bir apartman dairesinde ve bina koridorunda geçiyor. Hedef: PC tarayıcı + iOS
 - Pati başına zemin: `world.pawAt`; halılar `world.addRug` ile. Basamakta gövde `stepOff` ile yumuşak yükselir.
 - Gerçekçi görünüm (Blender ışığı, `js/baked.js`): bkz. `tools/README.md`.
 - Sele hazır ışıklı odada (`main.js`, `catAmb`): ortam ışığı her yönden neredeyse eşit geldiği için siyah kürkte hacim kayboluyordu. Çözüm: ışık almayan taraf 0.4 ile koyulaştırılır, ışığın geldiği yönden parıltı (`specular` = ortam rengi x 1.1) verilir; kürk malzemesi geniş parıltılı (güç 8). Parıltıyı artırırsan bacaklar plastik gibi görünür.
+- Kürk parıltısı `specularTexture` ile tel tel verilir (`D.furGloss`; `cat.js` `gloss(...)`, ortalama 0.28 taban, 0.20 tüy katmanı). Düz `specularColor` kürkü plastik gösteriyordu. StandardMaterial'da doku varsa `specularColor` yok sayılır: gücü dokunun içinde ayarla.
+- Pencere önü yanmasın: `KG.LOOK` (`js/baked.js`) `knee`/`press` hazır ışığın parlak ucunu bastırır, `patch` güneş lekesinin gücüdür.
+- Güneş sızması: duvar dibinde ince beyaz çizgi görürsen gölge haritasının kenar payındandır; duvarın dışına `sunStop` kutusu ekle (`main.js`), ışığı yeniden hesaplamak gerekmez.
 - Oda renkleri: parke daha az turuncu (`DEF.m_floor.k`), duvar nötr beyaz, TV ünitesi kapakları beton grisi. Renk ve pürüz için ışığı yeniden hesaplamak gerekmez; geometri için gerekir.
 - Işık hesaplama araçları bu bilgisayarda `bake/.venv` içinde kurulu (uv ile Python 3.13 + bpy 5.3; kullanıcı onayıyla, 2026-12-25). Çalıştırma: `bake/.venv/Scripts/python.exe tools/...`, önce `export PYTHONIOENCODING=utf-8` (yoksa Türkçe çıktıda hata verir). Babylon dosyası `bake/babylon.js`. `geo` 6 sn; 16 çekirdekte `bake 256` birkaç dakika. Sıra: `tools/README.md`.
 - Yerleşim: referanstan hangi duvar olduğunu tahmin etme; emin değilsen üstten plan çizip kullanıcıya sor.
